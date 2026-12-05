@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#071311">
+  <title>Coin Rally — 3D Car Racing</title>
+  <link rel="icon" type="image/png" href="./favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f5f8f6;
+      --muted: #9aada5;
+      --panel: rgba(10, 22, 19, .9);
+      --panel-border: rgba(206, 241, 220, .14);
+      --mint: #a7f36b;
+      --orange: #ff9a57;
+      --danger: #ff6b72;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; min-height: 100vh; background: #071311; color: var(--ink); font-family: "DM Sans", sans-serif; }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    .game-shell { position: relative; min-height: 100vh; overflow: hidden; background: radial-gradient(ellipse at 50% 20%, #193c30 0%, #0c211b 44%, #071311 100%); }
+    #world { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+    .world-shade { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(4,13,11,.12), rgba(4,13,11,.3) 50%, rgba(4,13,11,.72)); }
+    .topbar { position: fixed; z-index: 4; left: 0; top: 0; display: flex; width: 100%; align-items: center; justify-content: space-between; padding: 18px clamp(16px, 4vw, 48px); pointer-events: none; }
+    .brand { display: flex; gap: 11px; align-items: center; text-decoration: none; color: var(--ink); pointer-events: auto; }
+    .brand-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; color: #122015; background: var(--mint); font-weight: 900; box-shadow: 0 0 28px rgba(167,243,107,.22); }
+    .brand-name { font: 700 15px "Space Grotesk", sans-serif; letter-spacing: .12em; }
+    .brand-sub { margin-top: 2px; color: var(--muted); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; }
+    .top-coins { padding: 10px 15px; border: 1px solid var(--panel-border); border-radius: 99px; background: rgba(9,22,18,.75); font-size: 13px; font-weight: 700; pointer-events: auto; }
+    .top-coins span { color: var(--mint); }
+    .screen { position: relative; z-index: 2; display: none; min-height: 100vh; padding: 98px clamp(16px, 5vw, 64px) 36px; }
+    .screen.active { display: flex; align-items: center; justify-content: center; }
+    .screen-inner { width: min(1050px, 100%); margin: auto; }
+    .eyebrow { color: var(--mint); font-size: 11px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1, h2, h3 { font-family: "Space Grotesk", sans-serif; }
+    h1 { margin-bottom: 12px; font-size: clamp(42px, 8vw, 88px); line-height: .96; letter-spacing: -.07em; }
+    h2 { margin: 8px 0 10px; font-size: clamp(28px, 4vw, 45px); letter-spacing: -.055em; }
+    h3 { margin: 0 0 8px; font-size: 19px; }
+    .muted { color: var(--muted); line-height: 1.6; }
+    .hero { width: min(760px, 100%); margin: 0 auto; text-align: center; }
+    .hero p { max-width: 520px; margin: 0 auto 28px; color: #bac9c1; line-height: 1.7; }
+    .hero h1 span { color: var(--mint); }
+    .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+    .btn { display: inline-flex; min-height: 46px; align-items: center; justify-content: center; gap: 8px; padding: 0 18px; border: 1px solid transparent; border-radius: 13px; background: var(--mint); color: #112016; font-weight: 800; text-decoration: none; cursor: pointer; transition: transform .18s, filter .18s, border-color .18s; }
+    .btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.08); }
+    .btn:disabled { opacity: .42; cursor: not-allowed; }
+    .btn.secondary { border-color: var(--panel-border); background: rgba(13,30,24,.82); color: var(--ink); }
+    .btn.ghost { border-color: rgba(245,248,246,.2); background: transparent; color: var(--ink); }
+    .btn.small { min-height: 37px; padding: 0 12px; border-radius: 10px; font-size: 12px; }
+    .btn.danger { background: var(--danger); color: #260c10; }
+    .coin-pill { display: inline-flex; gap: 7px; align-items: center; padding: 8px 13px; border: 1px solid rgba(167,243,107,.24); border-radius: 50px; color: var(--mint); background: rgba(167,243,107,.08); font-weight: 800; }
+    .glass { border: 1px solid var(--panel-border); border-radius: 22px; background: var(--panel); box-shadow: 0 24px 80px rgba(0,0,0,.24); backdrop-filter: blur(18px); }
+    .menu-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, .7fr); gap: clamp(24px, 7vw, 90px); align-items: center; }
+    .menu-copy h1 { max-width: 600px; }
+    .menu-copy p { max-width: 480px; color: #bac9c1; line-height: 1.7; }
+    .menu-card { padding: 23px; }
+    .menu-card .btn { width: 100%; margin-top: 10px; }
+    .menu-card .coin-pill { margin-bottom: 14px; }
+    .menu-card .trophy-link { display: flex; justify-content: space-between; align-items: center; margin: 4px 0 15px; padding: 12px 0 16px; border-bottom: 1px solid var(--panel-border); color: var(--ink); text-decoration: none; font-weight: 700; }
+    .badge { display: inline-grid; min-width: 22px; height: 22px; padding: 0 6px; place-items: center; border-radius: 99px; background: var(--orange); color: #28170d; font-size: 11px; }
+    .panel { padding: clamp(20px, 3vw, 32px); }
+    .panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; margin-bottom: 20px; }
+    .panel-head p { margin-bottom: 0; }
+    .split { display: grid; grid-template-columns: minmax(250px, .8fr) minmax(0, 1.2fr); gap: 18px; align-items: stretch; }
+    .car-card { position: relative; display: flex; min-height: 300px; flex-direction: column; justify-content: space-between; overflow: hidden; padding: 19px; border: 1px solid var(--panel-border); border-radius: 18px; background: radial-gradient(ellipse at 55% 60%, rgba(167,243,107,.16), transparent 55%), rgba(4,14,11,.45); }
+    .car-controls { display: flex; justify-content: space-between; gap: 8px; }
+    .icon-btn { width: 42px; height: 42px; border: 1px solid var(--panel-border); border-radius: 13px; background: rgba(10,22,19,.78); cursor: pointer; font-size: 20px; }
+    .car-label { position: relative; z-index: 1; }
+    .car-label strong { display: block; margin: 8px 0 3px; font: 700 23px "Space Grotesk", sans-serif; }
+    .car-label span { color: var(--muted); font-size: 12px; }
+    .info-card { padding: 24px; }
+    .info-card .btn { width: 100%; margin-top: 12px; }
+    .balance-large { color: var(--mint); font: 700 25px "Space Grotesk", sans-serif; }
+    .price-line { display: flex; justify-content: space-between; align-items: center; margin: 19px 0 5px; padding-top: 16px; border-top: 1px solid var(--panel-border); }
+    .field { width: 100%; min-height: 46px; padding: 0 14px; border: 1px solid var(--panel-border); border-radius: 12px; outline: 0; background: rgba(4,14,11,.78); color: white; }
+    .field:focus { border-color: var(--mint); }
+    .room-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .room-card { padding: 22px; }
+    .room-card .field { margin: 12px 0 8px; text-align: center; font-size: 21px; letter-spacing: .24em; }
+    .room-code { color: var(--mint); font: 700 30px "Space Grotesk", sans-serif; letter-spacing: .18em; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 9px; margin: 14px 0; }
+    .swatch { width: 33px; height: 33px; border: 2px solid rgba(255,255,255,.24); border-radius: 50%; cursor: pointer; }
+    .swatch.selected { outline: 2px solid var(--mint); outline-offset: 3px; }
+    .option-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .option { padding: 13px; border: 1px solid var(--panel-border); border-radius: 14px; background: rgba(4,14,11,.5); }
+    .option p { margin: 4px 0 9px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .option strong { font-size: 13px; }
+    .garage-grid { display: grid; grid-template-columns: minmax(230px, .8fr) minmax(0, 1.2fr); gap: 18px; }
+    .garage-view { min-height: 350px; }
+    .custom-panel { display: grid; gap: 12px; }
+    .custom-section { padding: 15px; border: 1px solid var(--panel-border); border-radius: 15px; background: rgba(4,14,11,.45); }
+    .custom-section h3 { font-size: 15px; }
+    .track-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .track-card { padding: 12px; border: 1px solid var(--panel-border); border-radius: 16px; background: rgba(4,14,11,.48); cursor: pointer; text-align: left; }
+    .track-card.selected { border-color: var(--mint); box-shadow: 0 0 0 1px var(--mint), 0 0 30px rgba(167,243,107,.1); }
+    .track-card strong { display: block; margin: 11px 2px 4px; font: 700 15px "Space Grotesk", sans-serif; }
+    .track-card span { display: block; margin: 0 2px 4px; color: var(--muted); font-size: 11px; line-height: 1.45; }
+    .track-map { width: 100%; height: 110px; border-radius: 10px; background: #162a21; }
+    .track-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 18px; }
+    .trophy-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 20px 0; }
+    .trophy-card { display: flex; align-items: center; gap: 15px; padding: 18px; border: 1px solid var(--panel-border); border-radius: 16px; background: rgba(4,14,11,.5); }
+    .trophy-icon { font-size: 35px; }
+    .trophy-card strong { display: block; font-size: 22px; }
+    .trophy-card span { color: var(--muted); font-size: 12px; }
+    .toast { position: fixed; z-index: 10; bottom: 20px; left: 50%; max-width: calc(100vw - 32px); transform: translate(-50%, 20px); padding: 12px 17px; border: 1px solid var(--panel-border); border-radius: 12px; background: #13251d; opacity: 0; pointer-events: none; transition: .2s; text-align: center; }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
+    .modal-backdrop { position: fixed; z-index: 8; inset: 0; display: none; place-items: center; padding: 20px; background: rgba(0,0,0,.7); }
+    .modal-backdrop.open { display: grid; }
+    .modal { width: min(410px, 100%); padding: 25px; }
+    .modal .field { margin: 12px 0; }
+    .race-hud { position: fixed; z-index: 5; inset: 0; display: none; pointer-events: none; }
+    .race-hud.active { display: block; }
+    .hud-top { position: absolute; top: 76px; left: 50%; display: flex; gap: 10px; align-items: center; transform: translateX(-50%); }
+    .hud-chip { padding: 9px 13px; border: 1px solid var(--panel-border); border-radius: 12px; background: rgba(7,18,14,.82); font-size: 12px; font-weight: 800; backdrop-filter: blur(10px); }
+    .hud-chip span { color: var(--mint); }
+    .hud-pause { position: absolute; top: 80px; right: 20px; width: 44px; height: 44px; border: 1px solid var(--panel-border); border-radius: 13px; background: rgba(7,18,14,.88); pointer-events: auto; cursor: pointer; font-size: 18px; }
+    .hud-bottom { position: absolute; right: 20px; bottom: max(20px, env(safe-area-inset-bottom)); left: 20px; display: flex; justify-content: space-between; align-items: end; gap: 10px; }
+    .pedal { width: clamp(84px, 16vw, 134px); height: clamp(72px, 13vw, 106px); border: 1px solid rgba(255,255,255,.2); border-radius: 22px; background: rgba(10,24,19,.85); pointer-events: auto; cursor: pointer; touch-action: none; font-weight: 800; }
+    .pedal small { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .pedal.accelerate { border-color: rgba(167,243,107,.5); background: rgba(45,76,39,.86); }
+    .boost { min-height: 49px; align-self: center; padding: 0 15px; border: 1px solid rgba(255,154,87,.55); border-radius: 14px; background: rgba(87,48,25,.86); color: #ffd1ae; pointer-events: auto; cursor: pointer; font-size: 12px; font-weight: 800; }
+    .boost:disabled { opacity: .45; }
+    .countdown { position: fixed; z-index: 6; inset: 0; display: none; place-items: center; background: rgba(2,9,7,.16); color: var(--mint); font: 700 clamp(80px, 22vw, 200px) "Space Grotesk", sans-serif; text-shadow: 0 10px 50px #000; pointer-events: none; }
+    .countdown.active { display: grid; animation: pop .75s both; }
+    @keyframes pop { from { opacity: 0; transform: scale(1.5); } to { opacity: 1; transform: scale(1); } }
+    .overlay { position: fixed; z-index: 7; inset: 0; display: none; place-items: center; padding: 20px; background: rgba(3,12,9,.72); backdrop-filter: blur(8px); }
+    .overlay.active { display: grid; }
+    .overlay-card { width: min(470px, 100%); padding: 28px; text-align: center; }
+    .overlay-card .actions { margin-top: 20px; }
+    .result-icon { font-size: 48px; }
+    .confetti { position: fixed; z-index: 8; top: -20px; width: 9px; height: 15px; pointer-events: none; animation: fall 2.8s linear forwards; }
+    @keyframes fall { to { transform: translateY(110vh) rotate(760deg); opacity: .2; } }
+    .permission-note { color: var(--muted); font-size: 11px; }
+    .error-note { min-height: 18px; color: #ffb0a7; font-size: 12px; }
+    .splash-mark { width: 66px; height: 66px; display: grid; place-items: center; margin: 0 auto 20px; border-radius: 21px; background: var(--mint); color: #122015; font: 800 29px "Space Grotesk", sans-serif; animation: glow 1.2s ease-in-out infinite alternate; }
+    @keyframes glow { to { box-shadow: 0 0 55px rgba(167,243,107,.65); transform: scale(1.04); } }
+    @media (max-width: 760px) {
+      .screen { padding-top: 88px; padding-bottom: 20px; }
+      .menu-layout, .split, .garage-grid { grid-template-columns: 1fr; }
+      .menu-layout { gap: 20px; }
+      .menu-copy h1 { font-size: clamp(44px, 15vw, 70px); }
+      .menu-card { padding: 18px; }
+      .car-card { min-height: 230px; }
+      .garage-view { min-height: 230px; }
+      .track-grid { grid-template-columns: 1fr; }
+      .track-card { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 0 12px; }
+      .track-map { grid-row: span 2; height: 84px; }
+      .track-card strong { margin-top: 0; }
+      .room-options { grid-template-columns: 1fr; }
+      .trophy-grid { grid-template-columns: 1fr; }
+      .panel-head { margin-bottom: 14px; }
+      .hud-top { top: 73px; }
+      .hud-pause { top: 73px; right: 12px; }
+      .hud-bottom { right: 12px; left: 12px; }
+      .boost { padding: 0 10px; }
+    }
+    @media (max-height: 740px) and (min-width: 761px) {
+      .screen { padding-top: 75px; padding-bottom: 18px; }
+      .car-card { min-height: 230px; }
+      .garage-view { min-height: 250px; }
+      .track-map { height: 85px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="game-shell">
+    <canvas id="world" aria-label="3D racing game scene"></canvas>
+    <div class="world-shade"></div>
+    <header class="topbar">
+      <a class="brand" href="games.html" aria-label="Coin Rally games menu">
+        <span class="brand-mark">CR</span>
+        <span><span class="brand-name">COIN RALLY</span><span class="brand-sub">3D street circuit</span></span>
+      </a>
+      <div class="top-coins">🟡 <span id="topCoins">0</span> Coins</div>
+    </header>
+
+    <section class="screen active" id="splashScreen">
+      <div class="hero">
+        <div class="splash-mark">CR</div>
+        <div class="eyebrow">A little friendly competition</div>
+        <h1 style="font-size:clamp(35px,8vw,70px)">COIN <span>RALLY</span></h1>
+        <p>Loading your garage…</p>
+      </div>
+    </section>
+
+    <section class="screen" id="menuScreen">
+      <div class="screen-inner menu-layout">
+        <div class="menu-copy">
+          <div class="eyebrow">Your next lap starts here</div>
+          <h1>BUILD IT.<br><span>RACE IT.</span></h1>
+          <p>Pick your ride, make it yours, then chase the chequered flag. Every race earns Coins and trophies.</p>
+        </div>
+        <div class="glass menu-card">
+          <div class="coin-pill">🟡 <span id="menuCoins">0</span> Coins</div>
+          <a class="trophy-link" href="#" id="openTrophies">🏆 Trophy Room <span class="badge" id="trophyBadge">0</span></a>
+          <button class="btn" id="onePlayerBtn">🏁 &nbsp;1 Player</button>
+          <button class="btn secondary" id="twoPlayerBtn">👥 &nbsp;2 Players</button>
+          <a class="muted" href="games.html" style="display:block;margin-top:15px;text-align:center;text-decoration:none;font-size:12px">← Back to all games</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="roomsScreen">
+      <div class="screen-inner glass panel">
+        <div class="panel-head"><div><div class="eyebrow">Race together</div><h2>2 Player Rooms</h2><p class="muted">Create a room and share its four-digit code, or join a friend's room.</p></div><button class="btn ghost small" data-screen="menuScreen">← Menu</button></div>
+        <div class="room-options">
+          <article class="glass room-card"><div class="eyebrow">Player 1</div><h3>Create a room</h3><p class="muted">A private room is made for you. Keep this page open while your friend joins.</p><button class="btn" id="createRoomBtn">Create Room</button><div class="error-note" id="createRoomError"></div><div id="createdRoom" hidden><p class="muted">Share this code with Player 2:</p><div class="room-code" id="roomCode"></div><p class="permission-note">Waiting for the other racer…</p></div></article>
+          <article class="glass room-card"><div class="eyebrow">Player 2</div><h3>Join a room</h3><p class="muted">Enter the four-digit code from the room host.</p><input class="field" id="joinCode" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="Four digit room code"><button class="btn secondary" id="joinRoomBtn">Join Room</button><div class="error-note" id="joinRoomError"></div></article>
+        </div>
+        <p class="permission-note" style="margin:18px 0 0">Multiplayer uses Firebase Realtime Database. Add your project settings to the marked <code>firebaseConfig</code> in this page before creating or joining rooms.</p>
+      </div>
+    </section>
+
+    <section class="screen" id="showroomScreen">
+      <div class="screen-inner">
+        <div class="panel-head"><div><div class="eyebrow">Step 1 · The showroom</div><h2>Choose your ride</h2></div><div class="coin-pill">🟡 <span id="showroomCoins">0</span> Coins</div></div>
+        <div class="split">
+          <div class="car-card">
+            <div class="car-controls"><button class="icon-btn" id="previousCar" aria-label="Previous car">‹</button><button class="icon-btn" id="nextCar" aria-label="Next car">›</button></div>
+            <div class="car-label"><div class="eyebrow" id="carClass">COMPACT HATCHBACK</div><strong id="carName">Suzuki Mehran</strong><span id="carDescription">A little box with a lot of heart.</span></div>
+          </div>
+          <div class="glass info-card">
+            <div class="eyebrow">Your balance</div><div class="balance-large">🟡 <span id="showroomBalance">0</span> Coins</div>
+            <div class="price-line"><span id="carStatus">Unlocked</span><strong id="carPrice">FREE</strong></div>
+            <button class="btn" id="carActionBtn">Go to Garage</button>
+            <button class="btn secondary" id="customNameBtn" hidden>✍️ Write Name on Car · 10,000 Coins</button>
+            <p class="permission-note" style="margin:12px 0 0">Custom lettering costs 10,000 Coins. It appears when your balance is greater than 10,000.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="garageScreen">
+      <div class="screen-inner">
+        <div class="panel-head"><div><div class="eyebrow">Step 2 · Your garage</div><h2>Make it yours</h2></div><div class="coin-pill">🟡 <span id="garageCoins">0</span> Coins</div></div>
+        <div class="garage-grid">
+          <div class="car-card garage-view"><div class="car-label"><div class="eyebrow">DRAG TO ROTATE</div><strong id="garageCarName">Suzuki Mehran</strong><span>Every detail carries into your race.</span></div></div>
+          <div class="custom-panel">
+            <div class="glass custom-section"><h3>Paint color · Free</h3><div class="toolbar" id="paintSwatches"></div></div>
+            <div class="glass custom-section"><h3>Racing stickers · 50 Coins each</h3><div class="option-grid" id="stickerOptions"></div></div>
+            <div class="glass custom-section"><h3>Tyres</h3><p class="permission-note">Equip a full set for 100 Coins, or buy individual tyres for 25 Coins each.</p><div class="option-grid" id="tyreOptions"></div></div>
+            <div class="glass custom-section"><h3>Clean & speed upgrades</h3><div class="option-grid" id="upgradeOptions"></div></div>
+            <button class="btn" id="selectTrackBtn">Next / Select Map →</button>
+            <button class="btn ghost" data-screen="showroomScreen">← Back to Showroom</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="tracksScreen">
+      <div class="screen-inner glass panel">
+        <div class="panel-head"><div><div class="eyebrow">Step 3 · Track selection</div><h2>Pick your route</h2><p class="muted">Three original circuits are ready to race.</p></div><button class="btn ghost small" data-screen="garageScreen">← Garage</button></div>
+        <div class="track-grid" id="trackGrid"></div>
+        <div class="track-actions"><span class="permission-note">Track preview layouts are original placeholders; replace these circuits when your map designs are ready.</span><button class="btn" id="playBtn">Play →</button></div>
+      </div>
+    </section>
+
+    <section class="screen" id="raceScreen" aria-label="Race in progress"></section>
+
+    <section class="screen" id="trophyScreen">
+      <div class="screen-inner glass panel">
+        <div class="panel-head"><div><div class="eyebrow">Your achievements</div><h2>Trophy Room</h2><p class="muted">Your trophies stay on the shelf until you choose to convert them.</p></div><button class="btn ghost small" id="trophyBackBtn">← Back</button></div>
+        <div class="coin-pill">🟡 <span id="trophyCoins">0</span> Coins</div>
+        <div class="trophy-grid">
+          <article class="trophy-card"><div class="trophy-icon">🏆</div><div><div class="eyebrow">Golden trophies</div><strong id="goldenCount">0</strong><span>Worth 1,000 Coins each</span></div><button class="btn small" id="convertGoldBtn">Convert · +1,000</button></article>
+          <article class="trophy-card"><div class="trophy-icon">🥈</div><div><div class="eyebrow">Silver trophies</div><strong id="silverCount">0</strong><span>Worth 20 Coins each</span></div><button class="btn secondary small" id="convertSilverBtn">Convert · +20</button></article>
+        </div>
+        <div class="actions"><button class="btn" id="convertAllBtn">Convert All</button></div>
+      </div>
+    </section>
+
+    <div class="race-hud" id="raceHud">
+      <div class="hud-top"><div class="hud-chip">LAP <span id="progressText">0%</span></div><div class="hud-chip">SPEED <span id="speedText">0</span> km/h</div></div>
+      <button class="hud-pause" id="pauseBtn" aria-label="Pause race">Ⅱ</button>
+      <div class="hud-bottom">
+        <button class="pedal" id="brakeBtn">BRAKE<small>HOLD TO REVERSE</small></button>
+        <button class="boost" id="boostBtn">✦ FLY BOOST · 25 COINS</button>
+        <button class="pedal accelerate" id="accelerateBtn">ACCELERATE<small>HOLD TO GO</small></button>
+      </div>
+      <button class="btn small ghost" id="tiltBtn" style="position:absolute;left:50%;bottom:135px;transform:translateX(-50%);pointer-events:auto">Enable tilt steering</button>
+    </div>
+    <div class="countdown" id="countdown"></div>
+
+    <div class="overlay" id="pauseOverlay">
+      <div class="glass overlay-card"><div class="eyebrow">Take a breather</div><h2>Race paused</h2><p class="muted" id="pauseMessage">Your race is paused. Take your time.</p><div class="actions"><button class="btn" id="resumeBtn">Resume</button><button class="btn secondary" id="restartBtn">Restart Race</button><button class="btn danger" id="exitRaceBtn">Exit to Menu</button></div></div>
+    </div>
+    <div class="overlay" id="resultOverlay">
+      <div class="glass overlay-card"><div class="result-icon" id="resultIcon">🏁</div><div class="eyebrow">Race complete</div><h2 id="resultTitle">Well Done!</h2><p class="muted" id="resultMessage"></p><div class="actions"><button class="btn" id="resultRestartBtn">Restart</button><button class="btn secondary" id="resultTrophyBtn">Trophy Room</button><button class="btn ghost" id="resultExitBtn">Exit</button></div></div>
+    </div>
+    <div class="modal-backdrop" id="nameModal">
+      <div class="glass modal"><div class="eyebrow">Personalize your ride</div><h2>Write your name</h2><p class="muted">Your custom name will be painted onto your car.</p><input class="field" id="customNameInput" maxlength="16" placeholder="Your name"><div class="actions"><button class="btn" id="saveNameBtn">Paint it on</button><button class="btn ghost" id="cancelNameBtn">Cancel</button></div></div>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </main>
+
+  <script type="module">
+    // Paste your Firebase project's web app settings here to enable multiplayer.
+    const firebaseConfig = {
+      apiKey: "",
+      authDomain: "",
+      databaseURL: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
+    };
+
+    import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+
+    const cars = [
+      { name: "Suzuki Mehran", type: "COMPACT HATCHBACK", description: "A little box with a lot of heart.", price: 0, style: "hatch" },
+      { name: "Heavy Duty Truck", type: "WORKHORSE PICKUP", description: "Tall cab, tough stance, and a roomy bed.", price: 5000, style: "truck" },
+      { name: "Tesla Roadster", type: "ELECTRIC SUPERCAR", description: "Low, quick, and shaped for the open road.", price: 5000, style: "roadster" },
+      { name: "BYD Seal U", type: "MID-SIZE CROSSOVER", description: "Modern comfort with a confident silhouette.", price: 5000, style: "suv" },
+      { name: "Normal Tesla", type: "MINIMALIST EV", description: "A smooth everyday sedan with a glass roof.", price: 5000, style: "sedan" }
+    ];
+    const tracks = [
+      { name: "Neon City Run", note: "A fast urban straight with gentle sweeping turns.", points: [[0,0],[0,70],[16,142],[30,215],[22,290],[-8,360],[-50,416],[-102,450],[-160,444],[-204,405],[-210,350],[-186,292],[-145,248],[-95,220],[-53,183],[-30,132],[-26,75],[-30,0]] },
+      { name: "Redrock Canyon", note: "A dusty desert route with tight hairpin corners.", points: [[0,0],[0,58],[22,118],[70,164],[128,178],[160,148],[144,110],[93,92],[65,62],[76,28],[119,10],[155,-25],[148,-68],[105,-92],[50,-82],[10,-56],[-31,-35],[-78,-42],[-105,-76],[-90,-117],[-40,-134],[15,-128],[62,-147],[80,-188],[60,-230]] },
+      { name: "Coastal Switchback", note: "A mountain-side climb full of flowing S-curves.", points: [[0,0],[26,60],[70,104],[112,96],[128,62],[111,28],[76,12],[66,42],[89,76],[133,102],[178,91],[196,53],[178,20],[142,3],[130,33],[150,70],[193,95],[236,82],[252,44],[232,12],[197,-4],[178,20],[194,55],[232,75],[273,59],[290,22],[271,-8],[239,-22]] }
+    ];
+    const paintColors = ["#d9e3dc","#d44337","#2789e8","#b8ea64","#f0b844","#6e5bb8","#101716"];
+    const stickerCatalog = [
+      { id: "bolt", name: "Lightning bolt", icon: "⚡" },
+      { id: "racing", name: "Racing stripes", icon: "〰️" },
+      { id: "flame", name: "Flames", icon: "🔥" },
+      { id: "number", name: "Race number", icon: "⑦" }
+    ];
+    const tyreCatalog = [
+      { id: "normal", name: "Normal Car Tyres", description: "Balanced road grip." },
+      { id: "monster", name: "Monster Truck Tyres", description: "Oversized wheels and lifted stance." },
+      { id: "mud", name: "Off-Road Mud-Terrain", description: "Chunky lugs for rugged looks." },
+      { id: "slick", name: "Sport Slick Racing", description: "Wide low-profile racing rubber." }
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    const state = loadState();
+    let activeScreen = "splashScreen";
+    let returnFromTrophies = "menuScreen";
+    let selectedCar = 0;
+    let selectedTrack = 0;
+    let multiplayer = false;
+    let roomCode = "";
+    let playerId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+    let database = null;
+    let roomRef = null;
+    let roomListener = null;
+    let handledRestartAt = 0;
+    let otherPlayer = null;
+    let remoteUnsubscribe = null;
+    let raceStartedAt = 0;
+    let raceRunning = false;
+    let paused = false;
+    let raceFinished = false;
+    let countdownTimer = null;
+    let lastFrame = 0;
+    let toastTimer = null;
+    let dragState = null;
+    const input = { accelerate: false, brake: false, steer: 0, tilt: 0 };
+    const race = { progress: 0, speed: 0, lateral: 0, flyTime: 0, flyY: 0, aiProgress: 0, started: false };
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("coinRallySave") || "{}");
+        return {
+          coins: Number.isFinite(saved.coins) ? Math.max(0, saved.coins) : 0,
+          unlocked: Array.isArray(saved.unlocked) ? [...new Set([0, ...saved.unlocked.filter((x) => Number.isInteger(x) && x >= 0 && x < cars.length)])] : [0],
+          upgrades: saved.upgrades && typeof saved.upgrades === "object" ? saved.upgrades : {},
+          stickers: Array.isArray(saved.stickers) ? saved.stickers : [],
+          tyres: saved.tyres && typeof saved.tyres === "object" ? saved.tyres : {},
+          names: saved.names && typeof saved.names === "object" ? saved.names : {},
+          paint: saved.paint && typeof saved.paint === "object" ? saved.paint : {},
+          trophies: { golden: Math.max(0, Number(saved.trophies?.golden) || 0), silver: Math.max(0, Number(saved.trophies?.silver) || 0) }
+        };
+      } catch (error) {
+        console.error("Could not load Coin Rally save:", error);
+        return { coins: 0, unlocked: [0], upgrades: {}, stickers: [], tyres: {}, names: {}, paint: {}, trophies: { golden: 0, silver: 0 } };
+      }
+    }
+    function saveState() {
+      try {
+        localStorage.setItem("coinRallySave", JSON.stringify(state));
+      } catch (error) {
+        console.error("Could not save Coin Rally progress:", error);
+        showToast("Your browser couldn't save progress. Check storage settings.");
+      }
+      updateBalances();
+    }
+    function updateBalances() {
+      ["topCoins", "menuCoins", "showroomCoins", "showroomBalance", "garageCoins", "trophyCoins"].forEach((id) => { if ($(id)) $(id).textContent = state.coins.toLocaleString(); });
+      $("trophyBadge").textContent = (state.trophies.golden + state.trophies.silver).toString();
+      $("goldenCount").textContent = state.trophies.golden.toString();
+      $("silverCount").textContent = state.trophies.silver.toString();
+      $("convertGoldBtn").disabled = state.trophies.golden < 1;
+      $("convertSilverBtn").disabled = state.trophies.silver < 1;
+      $("convertAllBtn").disabled = state.trophies.golden + state.trophies.silver < 1;
+      if ($("customNameBtn")) $("customNameBtn").hidden = state.coins <= 10000;
+    }
+    function showToast(message) {
+      const el = $("toast");
+      el.textContent = message;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+    }
+    function setScreen(screenId) {
+      activeScreen = screenId;
+      document.querySelectorAll(".screen").forEach((el) => el.classList.toggle("active", el.id === screenId));
+      $("raceHud").classList.remove("active");
+      updateBalances();
+      if (screenId === "showroomScreen") renderShowroom();
+      if (screenId === "garageScreen") renderGarage();
+      if (screenId === "tracksScreen") renderTrackCards();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    const renderer = new THREE.WebGLRenderer({ canvas: $("world"), antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#0b1b16");
+    scene.fog = new THREE.Fog("#0b1b16", 65, 260);
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, .1, 1000);
+    camera.position.set(6, 6, 10);
+    scene.add(new THREE.HemisphereLight("#d9f7e3", "#283329", 2.1));
+    const keyLight = new THREE.DirectionalLight("#fff1d2", 3);
+    keyLight.position.set(-5, 12, 8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    scene.add(keyLight);
+    const fillLight = new THREE.PointLight("#78e9b5", 70, 38);
+    fillLight.position.set(7, 5, -4);
+    scene.add(fillLight);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), new THREE.MeshStandardMaterial({ color: "#18251d", roughness: 1 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -.13;
+    floor.receiveShadow = true;
+    scene.add(floor);
+    let previewGroup = null;
+    let raceGroup = null;
+    let remoteCar = null;
+    let trackCurve = null;
+    let trackLength = 1;
+    let raceSceneGroup = null;
+    let chevrons = [];
+
+    function rustTexture() {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 256;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#897362";
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 460; i++) {
+        const r = 2 + Math.random() * 18;
+        ctx.fillStyle = ["#a84f29", "#71351f", "#c47a3c", "#514238", "#d49750"][Math.floor(Math.random() * 5)];
+        ctx.globalAlpha = .25 + Math.random() * .52;
+        ctx.beginPath();
+        ctx.ellipse(Math.random() * 256, Math.random() * 256, r, r * (.4 + Math.random()), Math.random(), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      return texture;
+    }
+    function nameTexture(text) {
+      if (!text) return null;
+      const canvas = document.createElement("canvas");
+      canvas.width = 512; canvas.height = 128;
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "rgba(255,255,255,.88)";
+      ctx.font = "800 54px Arial";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(text.slice(0, 16), 256, 64, 480);
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      return texture;
+    }
+    function makeMaterial(color, extras = {}) {
+      return new THREE.MeshPhysicalMaterial({ color, roughness: .34, metalness: .3, clearcoat: .8, clearcoatRoughness: .2, ...extras });
+    }
+    function buildCar(carIndex, config = {}) {
+      const car = cars[carIndex];
+      const group = new THREE.Group();
+      const paint = config.paint || state.paint[carIndex] || "#d44337";
+      const isRusty = carIndex === 0 && !config.clean && !(state.upgrades[carIndex] >= 1);
+      const bodyMaterial = makeMaterial(paint, isRusty ? { map: rustTexture(), roughness: .82, metalness: .05, clearcoat: .05 } : {});
+      const glass = new THREE.MeshPhysicalMaterial({ color: "#173d45", roughness: .12, metalness: .15, transparent: true, opacity: .83, clearcoat: 1 });
+      const trim = makeMaterial("#18201f", { roughness: .7, metalness: .2 });
+      const chrome = makeMaterial("#aebbb4", { metalness: .85, roughness: .2 });
+      const headlightMat = new THREE.MeshBasicMaterial({ color: "#e9fff0" });
+      const tailMat = new THREE.MeshBasicMaterial({ color: "#ff3b32" });
+      const addBox = (parent, w, h, d, material, x, y, z, bevel = false) => {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+        mesh.position.set(x, y, z);
+        mesh.castShadow = true; mesh.receiveShadow = true;
+        parent.add(mesh);
+        return mesh;
+      };
+      const addBeveledBody = (parent, w, h, d, material, x, y, z) => {
+        const radius = Math.min(.16, w * .18, h * .18);
+        const shape = new THREE.Shape();
+        shape.moveTo(-w / 2 + radius, 0);
+        shape.lineTo(w / 2 - radius, 0);
+        shape.quadraticCurveTo(w / 2, 0, w / 2, radius);
+        shape.lineTo(w / 2, h - radius);
+        shape.quadraticCurveTo(w / 2, h, w / 2 - radius, h);
+        shape.lineTo(-w / 2 + radius, h);
+        shape.quadraticCurveTo(-w / 2, h, -w / 2, h - radius);
+        shape.lineTo(-w / 2, radius);
+        shape.quadraticCurveTo(-w / 2, 0, -w / 2 + radius, 0);
+        const bevel = Math.min(.08, radius * .4);
+        const geometry = new THREE.ExtrudeGeometry(shape, {
+          depth: d,
+          bevelEnabled: true,
+          bevelSegments: 2,
+          bevelSize: bevel,
+          bevelThickness: bevel,
+          curveSegments: 3
+        });
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.position.set(x, y - h / 2, z - d / 2);
+        mesh.castShadow = true; mesh.receiveShadow = true;
+        parent.add(mesh);
+        return mesh;
+      };
+      const long = car.style === "truck" ? 5 : car.style === "roadster" ? 4.3 : 4;
+      const width = car.style === "truck" || car.style === "suv" ? 2 : 1.8;
+      const baseY = car.style === "truck" ? 1.05 : .72;
+      addBeveledBody(group, width, car.style === "truck" ? .75 : .62, long, bodyMaterial, 0, baseY, 0);
+      if (car.style === "truck") {
+        addBeveledBody(group, 1.82, 1.35, 1.8, bodyMaterial, 0, 1.95, -.82);
+        addBox(group, 1.66, .72, .08, glass, 0, 2.1, .1);
+        addBox(group, 1.9, .18, 1.45, trim, 0, 1.7, 1.35);
+        addBox(group, 1.74, .12, 1.28, makeMaterial("#333a35"), 0, 1.82, 1.35);
+        addBox(group, 1.88, .68, .25, chrome, 0, .9, -2.52);
+      } else {
+        const cabinLength = car.style === "roadster" ? 1.8 : car.style === "hatch" ? 1.85 : 2.3;
+        const cabinHeight = car.style === "roadster" ? .6 : car.style === "hatch" ? .92 : .8;
+        const cabinY = car.style === "roadster" ? 1.1 : 1.42;
+        const cabin = addBeveledBody(group, width * .78, cabinHeight, cabinLength, bodyMaterial, 0, cabinY, -.15);
+        addBox(group, width * .72, cabinHeight * .74, cabinLength * .83, glass, 0, cabinY + .05, -.13);
+        addBox(group, width * .82, .1, long * .34, car.style === "sedan" || car.style === "suv" ? glass : bodyMaterial, 0, cabinY + cabinHeight * .53, -.08);
+        if (car.style === "hatch") {
+          addBox(group, 1.35, .14, .12, trim, 0, 2.05, -.95);
+          addBox(group, .08, .55, .08, chrome, -.82, 1.35, -.7);
+        }
+        if (car.style === "suv") {
+          addBox(group, .09, .11, .13, chrome, -.94, 1.14, -.48);
+          addBox(group, .09, .11, .13, chrome, .94, 1.14, -.48);
+        }
+        cabin.userData.glassWindow = true;
+      }
+      // Front faces the negative Z direction.
+      addBox(group, width * .62, .2, .08, trim, 0, .72, -long / 2 - .025);
+      addBox(group, width * .6, .3, .11, chrome, 0, .55, -long / 2 - .07);
+      addBox(group, .42, car.style === "hatch" ? .3 : .14, .08, headlightMat, -width * .34, .94, -long / 2 - .07);
+      addBox(group, .42, car.style === "hatch" ? .3 : .14, .08, headlightMat, width * .34, .94, -long / 2 - .07);
+      addBox(group, .38, .2, .08, tailMat, -width * .37, 1, long / 2 + .05);
+      addBox(group, .38, .2, .08, tailMat, width * .37, 1, long / 2 + .05);
+      if (car.style === "roadster") {
+        addBox(group, .25, .3, .44, trim, -width / 2 - .02, .72, -.2);
+        addBox(group, .25, .3, .44, trim, width / 2 + .02, .72, -.2);
+      }
+      const wheelRadius = car.style === "truck" ? .62 : car.style === "suv" ? .52 : .45;
+      const wheelPositions = [[-width * .52, wheelRadius, -long * .32], [width * .52, wheelRadius, -long * .32], [-width * .52, wheelRadius, long * .32], [width * .52, wheelRadius, long * .32]];
+      const tyreSave = state.tyres[carIndex] || {};
+      const fittedTyres = Array.isArray(tyreSave.styles) ? tyreSave.styles : Array(Math.min(4, Number(tyreSave.count) || (tyreSave.style ? 4 : 0))).fill(tyreSave.style || "normal");
+      const wheels = [];
+      wheelPositions.forEach(([x, y, z], wheelIndex) => {
+        const tyreStyle = fittedTyres[wheelIndex] || "normal";
+        const radiusScale = tyreStyle === "monster" ? 1.45 : tyreStyle === "slick" ? .9 : 1;
+        const wheel = new THREE.Group();
+        wheel.position.set(x, y * radiusScale, z);
+        const radius = wheelRadius * radiusScale;
+        const tire = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, .34, 20), makeMaterial("#111513", { roughness: .92, metalness: .02 }));
+        tire.rotation.z = Math.PI / 2;
+        tire.castShadow = true; wheel.add(tire);
+        const rim = new THREE.Mesh(new THREE.CylinderGeometry(radius * .58, radius * .58, .36, 16), makeMaterial(tyreStyle === "slick" ? "#d7dce0" : "#59615d", { metalness: .88, roughness: .22 }));
+        rim.rotation.z = Math.PI / 2; wheel.add(rim);
+        const caliper = new THREE.Mesh(new THREE.BoxGeometry(.08, radius * .55, radius * .55), makeMaterial("#e24c3f", { metalness: .35 }));
+        caliper.position.x = x < 0 ? .19 : -.19; wheel.add(caliper);
+        if (tyreStyle === "mud" || tyreStyle === "monster") {
+          for (let i = 0; i < 12; i++) {
+            const lug = new THREE.Mesh(new THREE.BoxGeometry(.09, .11, radius * .25), trim);
+            lug.position.set(Math.sin(i * Math.PI / 6) * radius, 0, Math.cos(i * Math.PI / 6) * radius);
+            lug.rotation.y = i * Math.PI / 6;
+            wheel.add(lug);
+          }
+        }
+        group.add(wheel); wheels.push(wheel);
+      });
+      const stickerIds = state.stickers.filter((s) => s.startsWith(`${carIndex}:`)).map((s) => s.split(":")[1]);
+      stickerIds.forEach((stickerId, index) => {
+        const decal = stickerCatalog.find((sticker) => sticker.id === stickerId)?.icon || "★";
+        const canvas = document.createElement("canvas"); canvas.width = 128; canvas.height = 128;
+        const ctx = canvas.getContext("2d"); ctx.font = "100px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(decal, 64, 64);
+        const stickerMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, side: THREE.DoubleSide });
+        const stickerMesh = new THREE.Mesh(new THREE.PlaneGeometry(.48, .48), stickerMat);
+        stickerMesh.position.set(-width / 2 - .016, 1.08 + (index % 2) * .4, -.7 + Math.floor(index / 2) * .72);
+        stickerMesh.rotation.y = -Math.PI / 2; group.add(stickerMesh);
+      });
+      const customName = config.name ?? state.names[carIndex];
+      const textTexture = nameTexture(customName);
+      if (textTexture) {
+        const labelMat = new THREE.MeshBasicMaterial({ map: textTexture, transparent: true, side: THREE.DoubleSide });
+        const label = new THREE.Mesh(new THREE.PlaneGeometry(.95, .24), labelMat);
+        label.position.set(-width / 2 - .02, 1.35, .42); label.rotation.y = -Math.PI / 2; group.add(label);
+      }
+      group.userData.wheels = wheels;
+      group.userData.basePaint = bodyMaterial;
+      group.userData.dimensions = { width, long };
+      return group;
+    }
+    function clearGroup(group) {
+      if (!group) return;
+      group.traverse((obj) => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
+          materials.forEach((mat) => { if (mat.map) mat.map.dispose(); mat.dispose(); });
+        }
+      });
+      group.parent?.remove(group);
+    }
+    function createPreview(index, garage = false) {
+      if (previewGroup) clearGroup(previewGroup);
+      previewGroup = buildCar(index);
+      previewGroup.rotation.y = -.55;
+      scene.add(previewGroup);
+      previewGroup.position.set(0, 0, 0);
+      camera.position.set(6, 4.4, 8);
+      camera.lookAt(0, 1, 0);
+      if (garage) previewGroup.rotation.y = .45;
+    }
+    function renderShowroom() {
+      const car = cars[selectedCar];
+      $("carName").textContent = car.name;
+      $("carClass").textContent = car.type;
+      $("carDescription").textContent = car.description;
+      $("showroomCoins").textContent = state.coins.toLocaleString();
+      $("showroomBalance").textContent = state.coins.toLocaleString();
+      const unlocked = state.unlocked.includes(selectedCar);
+      $("carStatus").textContent = unlocked ? (state.upgrades[selectedCar] >= 1 ? "Clean · Unlocked" : "Unlocked") : "Locked";
+      $("carPrice").textContent = unlocked ? "READY" : `${car.price.toLocaleString()} COINS`;
+      $("carActionBtn").textContent = unlocked ? "Go to Garage" : `Buy · ${car.price.toLocaleString()} Coins`;
+      $("carActionBtn").disabled = !unlocked && state.coins < car.price;
+      $("customNameBtn").hidden = state.coins <= 10000;
+      $("garageCarName").textContent = car.name;
+      createPreview(selectedCar);
+    }
+    function renderGarage() {
+      $("garageCarName").textContent = cars[selectedCar].name;
+      createPreview(selectedCar, true);
+      const swatches = $("paintSwatches");
+      swatches.replaceChildren();
+      paintColors.forEach((color) => {
+        const button = document.createElement("button");
+        button.className = `swatch${(state.paint[selectedCar] || "#d44337") === color ? " selected" : ""}`;
+        button.style.background = color; button.title = `Paint ${color}`; button.setAttribute("aria-label", `Paint ${color}`);
+        button.addEventListener("click", () => { state.paint[selectedCar] = color; saveState(); renderGarage(); });
+        swatches.append(button);
+      });
+      $("stickerOptions").replaceChildren();
+      stickerCatalog.forEach((sticker) => {
+        const owned = state.stickers.includes(`${selectedCar}:${sticker.id}`);
+        const node = document.createElement("div"); node.className = "option";
+        node.innerHTML = `<strong>${sticker.icon} ${sticker.name}</strong><p>${owned ? "Unlocked for this car" : "50 Coins to unlock"}</p><button class="btn small ${owned ? "secondary" : ""}" ${owned ? "" : state.coins < 50 ? "disabled" : ""}>${owned ? "Unlocked" : "Unlock · 50"}</button>`;
+        node.querySelector("button").addEventListener("click", () => {
+          if (owned) return;
+          if (state.coins < 50) return showToast("You need 50 Coins to unlock a sticker.");
+          state.coins -= 50; state.stickers.push(`${selectedCar}:${sticker.id}`); saveState(); renderGarage();
+        });
+        $("stickerOptions").append(node);
+      });
+      $("tyreOptions").replaceChildren();
+      tyreCatalog.forEach((tyre) => {
+        const tyreSave = state.tyres[selectedCar] || {};
+        const fittedTyres = Array.isArray(tyreSave.styles) ? tyreSave.styles : Array(Math.min(4, Number(tyreSave.count) || (tyreSave.style ? 4 : 0))).fill(tyreSave.style || "normal");
+        const styleCount = fittedTyres.filter((style) => style === tyre.id).length;
+        const fullSet = fittedTyres.length === 4 && styleCount === 4;
+        const node = document.createElement("div"); node.className = "option";
+        node.innerHTML = `<strong>${tyre.name}</strong><p>${tyre.description} ${styleCount ? `${styleCount} of 4 fitted.` : ""}</p><button class="btn small ${fullSet ? "secondary" : ""}" ${fullSet || state.coins < 100 ? "disabled" : ""}>${fullSet ? "Full set fitted" : "Full set · 100"}</button><button class="btn ghost small" style="margin-top:5px" ${state.coins < 25 || fittedTyres.length >= 4 ? "disabled" : ""}>Fit one · 25</button>`;
+        node.querySelector(".btn.small:not(.ghost)").addEventListener("click", () => {
+          if (fullSet) return;
+          if (state.coins < 100) return showToast("You need 100 Coins for a full set.");
+          state.coins -= 100; state.tyres[selectedCar] = { styles: Array(4).fill(tyre.id) }; saveState(); renderGarage();
+        });
+        node.querySelector(".btn.ghost").addEventListener("click", () => {
+          if (state.coins < 25) return showToast("You need 25 Coins for a tyre.");
+          const currentSave = state.tyres[selectedCar] || {};
+          const styles = Array.isArray(currentSave.styles) ? [...currentSave.styles] : Array(Math.min(4, Number(currentSave.count) || (currentSave.style ? 4 : 0))).fill(currentSave.style || "normal");
+          if (styles.length >= 4) return showToast("All four tyres are already fitted.");
+          styles.push(tyre.id);
+          state.coins -= 25; state.tyres[selectedCar] = { styles };
+          if (styles.length >= 4) showToast("Four tyres fitted — full set complete!");
+          saveState(); renderGarage();
+        });
+        $("tyreOptions").append(node);
+      });
+      const level = Number(state.upgrades[selectedCar]) || 0;
+      const upgrades = [
+        { level: 1, title: "Free · Clean + Speed Tier 1", cost: 0 },
+        { level: 2, title: "Speed Tier 2", cost: 500 },
+        { level: 3, title: "Speed Tier 3 · Max", cost: 1000 }
+      ];
+      $("upgradeOptions").replaceChildren();
+      upgrades.forEach((upgrade) => {
+        const done = level >= upgrade.level;
+        const node = document.createElement("div"); node.className = "option";
+        node.innerHTML = `<strong>${upgrade.title}</strong><p>${done ? "Applied" : upgrade.level === 1 ? "Remove grime and add a glossy clearcoat." : `${upgrade.cost.toLocaleString()} Coins`}</p><button class="btn small ${done ? "secondary" : ""}" ${done || state.coins < upgrade.cost ? "disabled" : ""}>${done ? "Applied" : upgrade.cost ? `Upgrade · ${upgrade.cost}` : "Clean & Upgrade"}</button>`;
+        node.querySelector("button").addEventListener("click", () => {
+          if (done || state.coins < upgrade.cost) return;
+          state.coins -= upgrade.cost; state.upgrades[selectedCar] = upgrade.level; saveState(); renderGarage();
+          showToast(upgrade.level === 1 ? "Car cleaned. Speed Tier 1 applied!" : `Speed Tier ${upgrade.level} applied!`);
+        });
+        $("upgradeOptions").append(node);
+      });
+    }
+    function renderTrackCards() {
+      const grid = $("trackGrid");
+      grid.replaceChildren();
+      tracks.forEach((track, index) => {
+        const card = document.createElement("button");
+        card.className = `track-card${selectedTrack === index ? " selected" : ""}`;
+        card.innerHTML = `<canvas class="track-map" width="300" height="160" aria-hidden="true"></canvas><strong>0${index + 1} · ${track.name}</strong><span>${track.note}</span>`;
+        card.addEventListener("click", () => { selectedTrack = index; renderTrackCards(); });
+        grid.append(card);
+        drawTrackPreview(card.querySelector("canvas"), track.points, index);
+      });
+    }
+    function drawTrackPreview(canvas, points, index) {
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = ["#183526", "#35271b", "#183342"][index]; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const xs = points.map((p) => p[0]), zs = points.map((p) => p[1]);
+      const minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs);
+      const scale = Math.min((canvas.width - 44) / (maxX - minX || 1), (canvas.height - 34) / (maxZ - minZ || 1));
+      const coords = points.map(([x, z]) => [22 + (x - minX) * scale, canvas.height - 17 - (z - minZ) * scale]);
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.strokeStyle = "#555d56"; ctx.lineWidth = 19; ctx.beginPath(); coords.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+      ctx.strokeStyle = "#d8d0a6"; ctx.lineWidth = 1.5; ctx.setLineDash([6, 6]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "#a7f36b"; ctx.beginPath(); ctx.arc(coords[0][0], coords[0][1], 4, 0, Math.PI * 2); ctx.fill();
+    }
+    function getTrackPoint(progress, lateral = 0, height = .45) {
+      const t = THREE.MathUtils.clamp(progress, 0, .99999);
+      const point = trackCurve.getPointAt(t);
+      const tangent = trackCurve.getTangentAt(t);
+      const normal = new THREE.Vector3(-tangent.z, 0, tangent.x);
+      return { position: point.addScaledVector(normal, lateral).setY(height), tangent, normal };
+    }
+    function createRibbon(points, width, material, yOffset = 0) {
+      const verts = [], indices = [];
+      for (let i = 0; i <= 180; i++) {
+        const t = i / 180;
+        const point = trackCurve.getPointAt(t);
+        const tangent = trackCurve.getTangentAt(t);
+        const normal = new THREE.Vector3(-tangent.z, 0, tangent.x);
+        verts.push(point.x - normal.x * width / 2, yOffset, point.z - normal.z * width / 2);
+        verts.push(point.x + normal.x * width / 2, yOffset, point.z + normal.z * width / 2);
+        if (i < 180) { const a = i * 2; indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
+      geometry.setIndex(indices); geometry.computeVertexNormals();
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.receiveShadow = true; mesh.castShadow = false;
+      return mesh;
+    }
+    function createTrack(index) {
+      if (raceSceneGroup) clearGroup(raceSceneGroup);
+      raceSceneGroup = new THREE.Group(); scene.add(raceSceneGroup);
+      const raw = tracks[index].points.map(([x, z]) => new THREE.Vector3(x, 0, z));
+      trackCurve = new THREE.CatmullRomCurve3(raw, false, "catmullrom", .3);
+      trackLength = trackCurve.getLength();
+      const groundColor = ["#203827", "#463522", "#1a3842"][index];
+      const field = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), new THREE.MeshStandardMaterial({ color: groundColor, roughness: 1 }));
+      field.rotation.x = -Math.PI / 2; field.position.y = -.22; field.receiveShadow = true; raceSceneGroup.add(field);
+      raceSceneGroup.add(createRibbon([], 12, new THREE.MeshStandardMaterial({ color: "#6d756e", roughness: .95 }), -.05));
+      raceSceneGroup.add(createRibbon([], 11.1, new THREE.MeshStandardMaterial({ color: "#303632", roughness: .95 }), 0));
+      raceSceneGroup.add(createRibbon([], 10.7, new THREE.MeshStandardMaterial({ color: "#555c57", roughness: .92 }), .035));
+      raceSceneGroup.add(createRibbon([], .15, new THREE.MeshBasicMaterial({ color: "#ded7b5" }), .055));
+      chevrons = [];
+      for (let i = .045; i < .99; i += .055) {
+        const at = getTrackPoint(i, 0, .085);
+        const arrow = new THREE.Mesh(new THREE.ConeGeometry(.5, 1.35, 3), new THREE.MeshBasicMaterial({ color: "#baff6c" }));
+        arrow.rotation.x = Math.PI / 2;
+        arrow.rotation.y = Math.atan2(at.tangent.x, at.tangent.z);
+        arrow.position.copy(at.position);
+        arrow.material.transparent = true; arrow.material.opacity = .82;
+        raceSceneGroup.add(arrow); chevrons.push(arrow);
+      }
+      const start = getTrackPoint(0, 0, .1);
+      const line = new THREE.Mesh(new THREE.BoxGeometry(11, .06, .6), new THREE.MeshBasicMaterial({ color: "#f6f5dc" }));
+      line.position.copy(start.position); line.rotation.y = Math.atan2(start.tangent.x, start.tangent.z); raceSceneGroup.add(line);
+      for (let side of [-1, 1]) {
+        const barrierPoints = [];
+        for (let i = 0; i <= 180; i += 2) {
+          const t = i / 180;
+          const point = trackCurve.getPointAt(Math.min(t, .999));
+          const tangent = trackCurve.getTangentAt(Math.min(t, .999));
+          const normal = new THREE.Vector3(-tangent.z, 0, tangent.x);
+          barrierPoints.push(point.addScaledVector(normal, side * 6.7).setY(.45));
+        }
+        const barrierCurve = new THREE.CatmullRomCurve3(barrierPoints);
+        const barrier = new THREE.Mesh(new THREE.TubeGeometry(barrierCurve, 180, .24, 8, false), makeMaterial(index === 1 ? "#ae7541" : "#a8b7ac", { metalness: .35, roughness: .5 }));
+        barrier.castShadow = true; raceSceneGroup.add(barrier);
+        for (let i = 6; i < 180; i += 12) {
+          const p = barrierCurve.getPointAt(i / 180);
+          const post = new THREE.Mesh(new THREE.BoxGeometry(.2, .6, .2), makeMaterial("#88938d"));
+          post.position.set(p.x, .1, p.z); raceSceneGroup.add(post);
+        }
+      }
+      for (let i = 0; i < 36; i++) {
+        const at = trackCurve.getPointAt(i / 36);
+        const tree = new THREE.Group();
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.13, .2, 1.2, 6), makeMaterial(index === 1 ? "#725139" : "#56483a"));
+        trunk.position.y = .5; tree.add(trunk);
+        const crown = new THREE.Mesh(new THREE.ConeGeometry(index === 1 ? .2 : .8, index === 1 ? .3 : 2, 7), makeMaterial(index === 1 ? "#b9773d" : "#315a3b"));
+        crown.position.y = 1.7; tree.add(crown);
+        const tangent = trackCurve.getTangentAt(i / 36), normal = new THREE.Vector3(-tangent.z, 0, tangent.x);
+        tree.position.set(at.x + normal.x * (12 + (i % 3) * 2), 0, at.z + normal.z * (12 + (i % 3) * 2)); raceSceneGroup.add(tree);
+      }
+      camera.far = 600;
+    }
+    function placeCarAt(carGroup, progress, lateral, flyY = 0, dt = 0) {
+      const at = getTrackPoint(progress, lateral, .44 + flyY);
+      carGroup.position.copy(at.position);
+      carGroup.rotation.y = Math.atan2(at.tangent.x, at.tangent.z);
+      carGroup.userData.wheels?.forEach((wheel) => { wheel.rotation.x += race.speed / .45 * dt; });
+    }
+    function beginRace(restart = false) {
+      if (!tracks[selectedTrack]) return showToast("Choose a track first.");
+      $("pauseOverlay").classList.remove("active");
+      $("resultOverlay").classList.remove("active");
+      if (previewGroup) { clearGroup(previewGroup); previewGroup = null; }
+      clearGroup(raceGroup); raceGroup = null;
+      clearGroup(remoteCar); remoteCar = null;
+      createTrack(selectedTrack);
+      raceGroup = buildCar(selectedCar);
+      scene.add(raceGroup);
+      if (multiplayer) {
+        remoteCar = buildCar(Number(otherPlayer?.carIndex) || 0, { name: otherPlayer?.name || "" });
+        scene.add(remoteCar);
+      } else {
+        remoteCar = buildCar(1, { paint: "#3596d2", clean: true });
+        scene.add(remoteCar);
+      }
+      race.progress = 0; race.speed = 0; race.lateral = -1.7; race.flyTime = 0; race.flyY = 0; race.aiProgress = 0; race.started = false;
+      raceRunning = false; paused = false; raceFinished = false; input.accelerate = false; input.brake = false;
+      setScreen("raceScreen");
+      $("raceHud").classList.add("active");
+      $("boostBtn").disabled = state.coins < 25;
+      $("pauseMessage").textContent = multiplayer ? "Your local controls are paused. The other player can continue racing." : "Your race is paused. Take your time.";
+      countdown();
+    }
+    function countdown() {
+      clearInterval(countdownTimer);
+      const values = ["3", "2", "1", "GO!"];
+      let index = 0;
+      const el = $("countdown");
+      el.classList.remove("active");
+      const run = () => {
+        if (paused) return;
+        el.textContent = values[index];
+        el.classList.remove("active"); void el.offsetWidth; el.classList.add("active");
+        if (values[index] === "GO!") {
+          raceRunning = true; race.started = true; raceStartedAt = performance.now();
+          clearInterval(countdownTimer);
+          setTimeout(() => el.classList.remove("active"), 700);
+          return;
+        }
+        index++;
+      };
+      run(); countdownTimer = setInterval(run, 900);
+    }
+    function startWithSelectedMode(isMultiplayer) {
+      multiplayer = isMultiplayer;
+      if (isMultiplayer) setScreen("roomsScreen");
+      else { roomCode = ""; otherPlayer = null; setScreen("showroomScreen"); }
+    }
+    function finishRace(won) {
+      if (raceFinished) return;
+      raceFinished = true; raceRunning = false; input.accelerate = false; input.brake = false;
+      const reward = won ? 2000 : 200;
+      state.coins += reward;
+      if (won) state.trophies.golden += 1; else state.trophies.silver += 1;
+      saveState();
+      $("resultTitle").textContent = won ? "Well Done!" : "Race complete!";
+      $("resultIcon").textContent = won ? "🏆" : "🥈";
+      $("resultMessage").textContent = won ? `You won! ${reward.toLocaleString()} Coins and 1 Golden Trophy are yours.` : `You earned ${reward} Coins and 1 Silver Trophy. Better luck next time!`;
+      $("resultOverlay").classList.add("active");
+      $("raceHud").classList.remove("active");
+      if (won) confetti();
+      if (multiplayer) syncRoom({ status: "finished", winner: won ? playerId : "opponent" });
+    }
+    function confetti() {
+      const colors = ["#a7f36b", "#ff9a57", "#7edcff", "#ffd75c", "#fb75a6"];
+      for (let i = 0; i < 75; i++) {
+        const piece = document.createElement("i"); piece.className = "confetti";
+        piece.style.left = `${Math.random() * 100}vw`; piece.style.background = colors[i % colors.length];
+        piece.style.animationDelay = `${Math.random() * .9}s`; piece.style.transform = `rotate(${Math.random() * 180}deg)`;
+        document.body.append(piece); setTimeout(() => piece.remove(), 3900);
+      }
+    }
+
+    function firebaseConfigured() {
+      return Boolean(firebaseConfig.apiKey && firebaseConfig.databaseURL && firebaseConfig.projectId && firebaseConfig.appId);
+    }
+    async function initDatabase() {
+      if (!firebaseConfigured()) throw new Error("Multiplayer isn't configured yet. Add your Firebase web app settings to firebaseConfig in car-rally.html.");
+      const [{ initializeApp }, { getDatabase, ref, update, onValue, runTransaction, onDisconnect, remove }] = await Promise.all([
+        import("https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js"),
+        import("https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js")
+      ]);
+      const app = initializeApp(firebaseConfig, "coin-rally");
+      database = getDatabase(app);
+      return { ref, update, onValue, runTransaction, onDisconnect, remove };
+    }
+    let firebaseApi = null;
+    async function createRoom() {
+      const errorEl = $("createRoomError"); errorEl.textContent = "";
+      $("createRoomBtn").disabled = true;
+      try {
+        firebaseApi = firebaseApi || await initDatabase();
+        let code = "";
+        let created = false;
+        for (let attempt = 0; attempt < 8 && !created; attempt++) {
+          code = String(Math.floor(1000 + Math.random() * 9000));
+          const candidate = firebaseApi.ref(database, `rooms/${code}`);
+          const result = await firebaseApi.runTransaction(candidate, (current) => current === null ? {
+            status: "waiting",
+            createdAt: Date.now(),
+            players: { [playerId]: { joinedAt: Date.now(), carIndex: 0, progress: 0, x: 0, y: 0, z: 0, rotation: 0, flying: false } }
+          } : undefined);
+          created = result.committed;
+        }
+        if (!created) throw new Error("Couldn't reserve a unique room code. Please try again.");
+        roomCode = code; roomRef = firebaseApi.ref(database, `rooms/${roomCode}`);
+        $("roomCode").textContent = roomCode; $("createdRoom").hidden = false;
+        firebaseApi.onDisconnect(firebaseApi.ref(database, `rooms/${roomCode}/players/${playerId}`)).remove().catch((error) => {
+          console.error("Could not register room disconnect cleanup:", error);
+          showToast(`Room cleanup warning: ${error.message}`);
+        });
+        listenToRoom();
+        showToast(`Room ${roomCode} is ready. Share the code!`);
+      } catch (error) {
+        errorEl.textContent = error.message || "Couldn't create a room.";
+      } finally { $("createRoomBtn").disabled = false; }
+    }
+    async function joinRoom() {
+      const errorEl = $("joinRoomError"); errorEl.textContent = "";
+      const code = $("joinCode").value.trim();
+      if (!/^\d{4}$/.test(code)) { errorEl.textContent = "Enter a valid four-digit room code."; return; }
+      $("joinRoomBtn").disabled = true;
+      try {
+        firebaseApi = firebaseApi || await initDatabase();
+        const ref = firebaseApi.ref(database, `rooms/${code}`);
+        const result = await firebaseApi.runTransaction(ref, (room) => {
+          if (!room || room.status !== "waiting" || Object.keys(room.players || {}).length >= 2) return;
+          room.players = room.players || {};
+          room.players[playerId] = { joinedAt: Date.now(), carIndex: 0, progress: 0, x: 0, y: 0, z: 0, rotation: 0, flying: false };
+          room.status = "selecting";
+          return room;
+        });
+        if (!result.committed) throw new Error("Room not found, already full, or no longer waiting.");
+        roomCode = code; roomRef = ref; listenToRoom();
+        showToast(`Joined room ${code}.`);
+      } catch (error) {
+        errorEl.textContent = error.message || "Couldn't join that room.";
+      } finally { $("joinRoomBtn").disabled = false; }
+    }
+    function listenToRoom() {
+      if (roomListener) roomListener();
+      roomListener = firebaseApi.onValue(roomRef, (snapshot) => {
+        const room = snapshot.val();
+        if (!room) {
+          if (multiplayer && activeScreen !== "menuScreen") showToast("The room has closed.");
+          disconnectRoom(); return;
+        }
+        const players = Object.entries(room.players || {}).filter(([id]) => id !== playerId);
+        otherPlayer = players[0]?.[1] || null;
+        if (otherPlayer && activeScreen === "roomsScreen") {
+          multiplayer = true;
+          setScreen("showroomScreen");
+          showToast("Both racers connected. Pick your cars!");
+          syncRoom({ status: "selecting", carIndex: selectedCar });
+        }
+        const restartAt = Number(room.restartAt) || 0;
+        if (room.status === "racing" && activeScreen !== "menuScreen" && otherPlayer && restartAt && restartAt !== handledRestartAt) {
+          handledRestartAt = restartAt;
+          selectedTrack = Number.isInteger(room.trackIndex) ? room.trackIndex : 0;
+          beginRace(true);
+        } else if (room.status === "racing" && activeScreen !== "menuScreen" && !raceGroup && otherPlayer) {
+          const track = Number.isInteger(room.trackIndex) ? room.trackIndex : 0;
+          selectedTrack = track;
+          setScreen("tracksScreen");
+          beginRace();
+        }
+        if (room.status === "finished" && !raceFinished && raceGroup) finishRace(room.winner !== playerId);
+        if (otherPlayer && remoteCar && trackCurve && typeof otherPlayer.progress === "number") {
+          const remoteProgress = THREE.MathUtils.clamp(otherPlayer.progress, 0, .999);
+          const at = getTrackPoint(remoteProgress, Number(otherPlayer.lateral) || 1.7, .45 + (Number(otherPlayer.y) || 0));
+          remoteCar.position.set(Number(otherPlayer.x) || at.position.x, at.position.y, Number(otherPlayer.z) || at.position.z);
+          remoteCar.rotation.y = Number(otherPlayer.rotation) || Math.atan2(at.tangent.x, at.tangent.z);
+        }
+      }, (error) => {
+        console.error("Realtime room listener failed:", error);
+        showToast(`Room connection error: ${error.message}`);
+      });
+    }
+    async function syncRoom(values) {
+      if (!roomRef || !firebaseApi) return;
+      try { await firebaseApi.update(firebaseApi.ref(database, `rooms/${roomCode}/players/${playerId}`), values); }
+      catch (error) { console.error("Realtime room update failed:", error); showToast(`Couldn't sync the race: ${error.message}`); }
+    }
+    async function disconnectRoom() {
+      if (roomListener) { roomListener(); roomListener = null; }
+      if (remoteUnsubscribe) { remoteUnsubscribe(); remoteUnsubscribe = null; }
+      if (roomRef && firebaseApi) {
+        try {
+          await firebaseApi.remove(firebaseApi.ref(database, `rooms/${roomCode}/players/${playerId}`));
+        } catch (error) { console.error("Could not leave multiplayer room:", error); }
+      }
+      roomRef = null; roomCode = ""; otherPlayer = null;
+    }
+    async function startMultiplayerRace() {
+      if (!multiplayer || !roomRef || !otherPlayer) return showToast("Wait for both racers to join first.");
+      try {
+        await firebaseApi.update(firebaseApi.ref(database, `rooms/${roomCode}/players/${playerId}`), {
+          carIndex: selectedCar, name: state.names[selectedCar] || "", status: "racing"
+        });
+        await firebaseApi.update(roomRef, { status: "racing", trackIndex: selectedTrack, startedAt: Date.now() });
+        if (!raceGroup) beginRace();
+      } catch (error) { showToast(`Couldn't start multiplayer race: ${error.message}`); }
+    }
+    async function resetRace() {
+      if (multiplayer && roomRef && firebaseApi) {
+        const restartAt = Math.max(Date.now(), handledRestartAt + 1);
+        handledRestartAt = restartAt;
+        try {
+          await firebaseApi.update(roomRef, { status: "racing", trackIndex: selectedTrack, startedAt: restartAt, restartAt, winner: null });
+          await firebaseApi.update(firebaseApi.ref(database, `rooms/${roomCode}/players/${playerId}`), {
+            status: "racing", progress: 0, speed: 0, x: 0, y: 0, z: 0, rotation: 0, lateral: 0, flying: false,
+            carIndex: selectedCar, name: state.names[selectedCar] || ""
+          });
+        } catch (error) {
+          showToast(`Couldn't restart multiplayer race: ${error.message}`);
+          return;
+        }
+      }
+      beginRace(true);
+    }
+
+    function bindHoldButton(id, key) {
+      const button = $(id);
+      const down = (event) => { event.preventDefault(); input[key] = true; button.setPointerCapture?.(event.pointerId); };
+      const up = () => { input[key] = false; };
+      button.addEventListener("pointerdown", down);
+      button.addEventListener("pointerup", up);
+      button.addEventListener("pointercancel", up);
+      button.addEventListener("lostpointercapture", up);
+      window.addEventListener("blur", up);
+    }
+    bindHoldButton("accelerateBtn", "accelerate");
+    bindHoldButton("brakeBtn", "brake");
+    document.addEventListener("keydown", (event) => {
+      if (!raceRunning || paused) return;
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(event.key)) event.preventDefault();
+      if (event.key === "ArrowLeft" || event.key.toLowerCase() === "a") input.steer = -1;
+      if (event.key === "ArrowRight" || event.key.toLowerCase() === "d") input.steer = 1;
+      if (event.key === "ArrowUp" || event.key.toLowerCase() === "w") input.accelerate = true;
+      if (event.key === "ArrowDown" || event.key.toLowerCase() === "s") input.brake = true;
+    });
+    document.addEventListener("keyup", (event) => {
+      if (["ArrowLeft", "ArrowRight", "a", "d"].includes(event.key)) input.steer = 0;
+      if (["ArrowUp", "w"].includes(event.key)) input.accelerate = false;
+      if (["ArrowDown", "s"].includes(event.key)) input.brake = false;
+    });
+    $("tiltBtn").addEventListener("click", async () => {
+      try {
+        if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+          const permission = await DeviceOrientationEvent.requestPermission();
+          if (permission !== "granted") throw new Error("Motion permission was not granted.");
+        }
+        window.addEventListener("deviceorientation", (event) => { input.tilt = THREE.MathUtils.clamp((Number(event.gamma) || 0) / 28, -1, 1); });
+        $("tiltBtn").textContent = "Tilt steering enabled";
+        showToast("Tilt steering enabled. Turn your device to steer.");
+      } catch (error) { showToast(error.message || "Tilt steering is not available on this device."); }
+    });
+    $("boostBtn").addEventListener("click", () => {
+      if (!raceRunning || paused || race.flyTime > 0) return;
+      if (state.coins < 25) return showToast("You need 25 Coins to use Fly Boost.");
+      state.coins -= 25; saveState(); race.flyTime = 3; race.speed = Math.min(race.speed + 14, maxSpeed());
+      $("boostBtn").disabled = true;
+    });
+    $("pauseBtn").addEventListener("click", () => {
+      paused = true; raceRunning = false; clearInterval(countdownTimer);
+      $("pauseOverlay").classList.add("active"); $("countdown").classList.remove("active");
+    });
+    $("resumeBtn").addEventListener("click", () => {
+      $("pauseOverlay").classList.remove("active"); paused = false;
+      if (!race.started) countdown(); else { raceRunning = true; raceStartedAt = performance.now(); }
+    });
+    $("restartBtn").addEventListener("click", resetRace);
+    $("resultRestartBtn").addEventListener("click", resetRace);
+    $("exitRaceBtn").addEventListener("click", exitToMenu);
+    $("resultExitBtn").addEventListener("click", exitToMenu);
+    function exitToMenu() {
+      $("pauseOverlay").classList.remove("active"); $("resultOverlay").classList.remove("active");
+      $("raceHud").classList.remove("active"); raceRunning = false; paused = false; multiplayer = false;
+      clearGroup(raceGroup); clearGroup(remoteCar); clearGroup(raceSceneGroup);
+      raceGroup = remoteCar = raceSceneGroup = null;
+      disconnectRoom();
+      setScreen("menuScreen");
+    }
+
+    function maxSpeed() { return 23 + (Number(state.upgrades[selectedCar]) || 0) * 4; }
+    function updateRace(dt) {
+      if (!raceGroup || !trackCurve) return;
+      if (raceRunning && !paused && !raceFinished) {
+        const throttle = input.accelerate ? 1 : 0;
+        const braking = input.brake ? 1 : 0;
+        const upgrade = Number(state.upgrades[selectedCar]) || 0;
+        const max = maxSpeed();
+        race.speed += throttle * (12 + upgrade * 1.8) * dt;
+        race.speed -= braking * 23 * dt;
+        if (!throttle && !braking) race.speed -= 5 * dt;
+        race.speed = THREE.MathUtils.clamp(race.speed, 0, max);
+        const steer = input.steer || input.tilt;
+        race.lateral += steer * (2 + race.speed * .19) * dt;
+        race.lateral *= Math.max(0, 1 - dt * 1.8);
+        race.lateral = THREE.MathUtils.clamp(race.lateral, -4.5, 4.5);
+        race.progress += race.speed * dt / trackLength;
+        if (race.flyTime > 0) {
+          race.flyTime = Math.max(0, race.flyTime - dt);
+          race.flyY = race.flyTime > 2.2 ? Math.min(4.5, race.flyY + dt * 7) : Math.max(0, race.flyY - dt * 2.1);
+          if (race.flyTime === 0) { race.flyY = 0; $("boostBtn").disabled = state.coins < 25; }
+        }
+        if (!multiplayer) {
+          const playerRate = Math.max(race.speed / trackLength, .004);
+          const gap = race.progress - race.aiProgress - .05;
+          const aiRate = THREE.MathUtils.clamp(playerRate * .88 + gap * .22, .004, playerRate * 1.12);
+          race.aiProgress = Math.min(1, race.aiProgress + aiRate * dt);
+        }
+        if (race.progress >= 1) finishRace(multiplayer ? true : race.progress >= race.aiProgress);
+        else if (!multiplayer && race.aiProgress >= 1) finishRace(false);
+        $("progressText").textContent = `${Math.min(100, Math.floor(race.progress * 100))}%`;
+        $("speedText").textContent = Math.round(race.speed * 3.6).toString();
+        $("boostBtn").disabled = state.coins < 25 || race.flyTime > 0;
+        if (multiplayer && Math.floor(performance.now() / 100) !== Math.floor((performance.now() - dt * 1000) / 100)) {
+          const at = getTrackPoint(race.progress, race.lateral, .44 + race.flyY);
+          syncRoom({
+            status: "racing", progress: race.progress,
+            x: at.position.x, y: race.flyY, z: at.position.z,
+            rotation: Math.atan2(at.tangent.x, at.tangent.z),
+            lateral: race.lateral, flying: race.flyTime > 0,
+            carIndex: selectedCar, name: state.names[selectedCar] || ""
+          });
+        }
+      }
+      const wheelDelta = raceRunning && !paused ? dt : 0;
+      placeCarAt(raceGroup, Math.min(race.progress, .999), race.lateral, race.flyY, wheelDelta);
+      if (!multiplayer && remoteCar) placeCarAt(remoteCar, Math.min(race.aiProgress, .999), 1.7, 0, wheelDelta);
+      const playerAt = getTrackPoint(Math.min(race.progress, .999), race.lateral, .44 + race.flyY);
+      const behind = playerAt.position.clone().addScaledVector(playerAt.tangent, -10);
+      const targetCamera = new THREE.Vector3(behind.x, 7 + race.flyY * .38, behind.z);
+      camera.position.lerp(targetCamera, 1 - Math.exp(-dt * 3));
+      const lookAt = playerAt.position.clone().addScaledVector(playerAt.tangent, 8);
+      camera.lookAt(lookAt.x, lookAt.y + 1, lookAt.z);
+    }
+    function animate(now = 0) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(.05, lastFrame ? (now - lastFrame) / 1000 : .016);
+      lastFrame = now;
+      if (activeScreen === "showroomScreen" || activeScreen === "garageScreen") {
+        if (previewGroup) {
+          if (activeScreen === "showroomScreen") previewGroup.rotation.y += dt * .34;
+          previewGroup.position.y = Math.sin(now * .0014) * .035;
+          camera.lookAt(0, .9, 0);
+        }
+      }
+      if (activeScreen === "tracksScreen" && !raceSceneGroup) {
+        camera.position.set(7, 7, 12); camera.lookAt(0, 0, 0);
+      }
+      updateRace(dt);
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(animate);
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+    document.querySelectorAll("[data-screen]").forEach((button) => button.addEventListener("click", () => setScreen(button.dataset.screen)));
+    $("onePlayerBtn").addEventListener("click", () => startWithSelectedMode(false));
+    $("twoPlayerBtn").addEventListener("click", () => startWithSelectedMode(true));
+    $("previousCar").addEventListener("click", () => { selectedCar = (selectedCar + cars.length - 1) % cars.length; renderShowroom(); });
+    $("nextCar").addEventListener("click", () => { selectedCar = (selectedCar + 1) % cars.length; renderShowroom(); });
+    $("carActionBtn").addEventListener("click", () => {
+      if (!state.unlocked.includes(selectedCar)) {
+        const price = cars[selectedCar].price;
+        if (state.coins < price) return showToast("You need more Coins to buy this car.");
+        state.coins -= price; state.unlocked.push(selectedCar); saveState(); renderShowroom(); showToast(`${cars[selectedCar].name} unlocked!`);
+        return;
+      }
+      setScreen("garageScreen");
+    });
+    $("customNameBtn").addEventListener("click", () => {
+      if (state.coins <= 10000) return showToast("You need more than 10,000 Coins.");
+      $("customNameInput").value = state.names[selectedCar] || "";
+      $("nameModal").classList.add("open"); $("customNameInput").focus();
+    });
+    $("cancelNameBtn").addEventListener("click", () => $("nameModal").classList.remove("open"));
+    $("saveNameBtn").addEventListener("click", () => {
+      const name = $("customNameInput").value.trim().slice(0, 16);
+      if (!name) return showToast("Enter a name for your car.");
+      if (state.coins <= 10000) return showToast("You need more than 10,000 Coins.");
+      state.coins -= 10000; state.names[selectedCar] = name; saveState();
+      $("nameModal").classList.remove("open"); renderShowroom(); showToast("Your custom name is painted on the car!");
+    });
+    $("customNameInput").addEventListener("keydown", (event) => { if (event.key === "Enter") $("saveNameBtn").click(); });
+    $("selectTrackBtn").addEventListener("click", () => setScreen("tracksScreen"));
+    $("playBtn").addEventListener("click", () => multiplayer ? startMultiplayerRace() : beginRace());
+    $("createRoomBtn").addEventListener("click", createRoom);
+    $("joinRoomBtn").addEventListener("click", joinRoom);
+    $("joinCode").addEventListener("input", (event) => { event.target.value = event.target.value.replace(/\D/g, "").slice(0, 4); });
+    $("openTrophies").addEventListener("click", (event) => { event.preventDefault(); returnFromTrophies = "menuScreen"; setScreen("trophyScreen"); });
+    $("resultTrophyBtn").addEventListener("click", () => { $("resultOverlay").classList.remove("active"); returnFromTrophies = "result"; setScreen("trophyScreen"); });
+    $("trophyBackBtn").addEventListener("click", () => {
+      if (returnFromTrophies === "result") { setScreen("menuScreen"); $("resultOverlay").classList.add("active"); }
+      else setScreen(returnFromTrophies);
+    });
+    $("convertGoldBtn").addEventListener("click", () => {
+      if (state.trophies.golden < 1) return;
+      state.trophies.golden--; state.coins += 1000; saveState(); showToast("Golden Trophy converted into 1,000 Coins.");
+    });
+    $("convertSilverBtn").addEventListener("click", () => {
+      if (state.trophies.silver < 1) return;
+      state.trophies.silver--; state.coins += 20; saveState(); showToast("Silver Trophy converted into 20 Coins.");
+    });
+    $("convertAllBtn").addEventListener("click", () => {
+      const amount = state.trophies.golden * 1000 + state.trophies.silver * 20;
+      if (!amount) return;
+      state.coins += amount; state.trophies.golden = 0; state.trophies.silver = 0; saveState();
+      showToast(`${amount.toLocaleString()} Coins added to your balance.`);
+    });
+    $("resultExitBtn").addEventListener("click", exitToMenu);
+    $("garageScreen").addEventListener("pointerdown", (event) => {
+      if (!event.target.closest(".garage-view")) return;
+      dragState = { x: event.clientX, rotation: previewGroup?.rotation.y || 0 };
+      event.target.setPointerCapture?.(event.pointerId);
+    });
+    $("garageScreen").addEventListener("pointermove", (event) => {
+      if (dragState && previewGroup) previewGroup.rotation.y = dragState.rotation + (event.clientX - dragState.x) * .012;
+    });
+    $("garageScreen").addEventListener("pointerup", () => { dragState = null; });
+    $("garageScreen").addEventListener("pointercancel", () => { dragState = null; });
+
+    updateBalances();
+    createPreview(0);
+    setTimeout(() => { if (activeScreen === "splashScreen") setScreen("menuScreen"); }, 5000);
+  </script>
+</body>
+</html>
