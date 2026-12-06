@@ -27,6 +27,7 @@
     button { color: inherit; }
     .game-shell { position: relative; min-height: 100vh; overflow: hidden; background: radial-gradient(ellipse at 50% 20%, #272956 0%, #11142c 48%, #080a1b 100%); }
     #world { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+    body.race-active #world { touch-action: none; }
     .world-shade { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(5,7,23,.18), rgba(5,7,23,.3) 50%, rgba(5,7,23,.8)); }
     body.landing-active #world { opacity: 0; }
     body.landing-active .world-shade { opacity: .2; }
@@ -96,7 +97,7 @@
     .panel-head p { margin-bottom: 0; }
     .split { display: grid; grid-template-columns: minmax(250px, .8fr) minmax(0, 1.2fr); gap: 18px; align-items: stretch; }
     .car-card { position: relative; display: flex; min-height: 300px; flex-direction: column; justify-content: space-between; overflow: hidden; padding: 19px; border: 1px solid var(--panel-border); border-radius: 18px; background: radial-gradient(ellipse at 55% 60%, rgba(255,131,75,.22), transparent 55%), rgba(9,12,30,.7); }
-    .car-photo { position: absolute; inset: 0; background-image: linear-gradient(0deg, rgba(8,10,25,.95), rgba(8,10,25,.08) 70%), url("./assets/images/coin-rally-race-rush.jpeg"); background-repeat: no-repeat; background-size: 400% auto; background-position-y: 71%; opacity: .92; transition: background-position .25s ease; }
+    .car-photo { position: absolute; inset: 0; background-image: linear-gradient(0deg, rgba(8,10,25,.95), rgba(8,10,25,.08) 70%), url("./assets/images/race-rush.jpeg"); background-repeat: no-repeat; background-size: 400% auto; background-position-y: 71%; opacity: .92; transition: background-position .25s ease; }
     .car-card > :not(.car-photo) { z-index: 1; }
     .garage-view .car-photo { opacity: .88; }
     .car-controls { display: flex; justify-content: space-between; gap: 8px; }
@@ -140,6 +141,8 @@
     .trophy-card span { color: var(--muted); font-size: 12px; }
     .toast { position: fixed; z-index: 10; bottom: 20px; left: 50%; max-width: calc(100vw - 32px); transform: translate(-50%, 20px); padding: 12px 17px; border: 1px solid var(--panel-border); border-radius: 12px; background: #13251d; opacity: 0; pointer-events: none; transition: .2s; text-align: center; }
     .toast.show { transform: translate(-50%, 0); opacity: 1; }
+    body.race-active .toast { top: max(16px, env(safe-area-inset-top)); bottom: auto; transform: translate(-50%, -20px); }
+    body.race-active .toast.show { transform: translate(-50%, 0); }
     .modal-backdrop { position: fixed; z-index: 8; inset: 0; display: none; place-items: center; padding: 20px; background: rgba(0,0,0,.7); }
     .modal-backdrop.open { display: grid; }
     .modal { width: min(410px, 100%); padding: 25px; }
@@ -154,12 +157,7 @@
     .pedal { width: clamp(84px, 16vw, 134px); height: clamp(72px, 13vw, 106px); border: 1px solid rgba(255,255,255,.2); border-radius: 22px; background: rgba(10,24,19,.85); pointer-events: auto; cursor: pointer; touch-action: none; font-weight: 800; }
     .pedal small { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; }
     .pedal.accelerate { border-color: rgba(255,216,76,.62); background: rgba(91,48,38,.88); }
-    .boost { min-height: 49px; align-self: center; padding: 0 15px; border: 1px solid rgba(255,154,87,.55); border-radius: 14px; background: rgba(87,48,25,.86); color: #ffd1ae; pointer-events: auto; cursor: pointer; font-size: 12px; font-weight: 800; }
-    .tilt-steering { position: absolute; bottom: 135px; left: 50%; min-width: 190px; transform: translateX(-50%); border-color: rgba(255,220,89,.56); background: rgba(15,17,42,.9); color: #fff1a5; pointer-events: auto; }
-    .tilt-steering.enabled { border-color: #9dff83; color: #c7ffb5; }
-    .steering-readout { position: absolute; bottom: 190px; left: 50%; width: 116px; padding: 7px 10px; transform: translateX(-50%); border: 1px solid var(--panel-border); border-radius: 10px; background: rgba(8,10,29,.75); color: #fff; font-size: 10px; text-align: center; pointer-events: none; }
-    .steering-meter { height: 4px; margin-top: 6px; border-radius: 4px; background: linear-gradient(90deg,#ff6d55 0 50%,#ffd84c 50% 100%); }
-    .steering-meter i { display: block; width: 8px; height: 8px; margin-top: -2px; margin-left: calc(50% - 4px); border: 1px solid #fff; border-radius: 50%; background: #fff; transition: margin-left .07s linear; }
+    .boost { position: absolute; top: 136px; right: 20px; min-height: 44px; padding: 0 15px; border: 1px solid rgba(255,154,87,.55); border-radius: 14px; background: rgba(87,48,25,.86); color: #ffd1ae; pointer-events: auto; cursor: pointer; font-size: 12px; font-weight: 800; }
     .boost:disabled { opacity: .45; }
     .countdown { position: fixed; z-index: 6; inset: 0; display: none; place-items: center; background: rgba(2,9,7,.16); color: var(--mint); font: 700 clamp(80px, 22vw, 200px) "Space Grotesk", sans-serif; text-shadow: 0 10px 50px #000; pointer-events: none; }
     .countdown.active { display: grid; animation: pop .75s both; }
@@ -203,9 +201,7 @@
       .hud-top { top: 73px; }
       .hud-pause { top: 73px; right: 12px; }
       .hud-bottom { right: 12px; left: 12px; }
-      .boost { padding: 0 10px; }
-      .tilt-steering { bottom: 128px; }
-      .steering-readout { bottom: 177px; }
+      .boost { top: 128px; right: 12px; min-height: 42px; padding: 0 10px; font-size: 11px; }
     }
     @media (max-height: 740px) and (min-width: 761px) {
       .screen { padding-top: 75px; padding-bottom: 18px; }
@@ -220,8 +216,8 @@
     <canvas id="world" aria-label="3D racing game scene"></canvas>
     <div class="world-shade"></div>
     <header class="topbar">
-      <a class="brand" href="games.html" aria-label="Coin Rally games menu">
-        <span class="brand-mark">CR</span>
+      <a class="brand" href="games.html" aria-label="Race Rush games menu">
+        <span class="brand-mark">RR</span>
         <span><span class="brand-name">RACE RUSH</span><span class="brand-sub">Drive · Upgrade · Win</span></span>
       </a>
       <div class="top-coins">🟡 <span id="topCoins">0</span> Coins</div>
@@ -229,14 +225,14 @@
 
     <section class="screen active" id="splashScreen">
       <div class="splash-content">
-        <div class="splash-art"><img src="./assets/images/coin-rally-race-rush.jpeg" alt="Race Rush: Drive, Upgrade, Win"></div>
+        <div class="splash-art"><img src="./assets/images/race-rush.jpeg" alt="Race Rush: Drive, Upgrade, Win"></div>
         <div class="splash-loading">Loading the starting grid</div>
         <div class="splash-progress" aria-hidden="true"></div>
       </div>
     </section>
 
     <section class="screen" id="menuScreen">
-      <div class="landing-art" aria-hidden="true"><img src="./assets/images/coin-rally-race-rush.jpeg" alt=""></div>
+      <div class="landing-art" aria-hidden="true"><img src="./assets/images/race-rush.jpeg" alt=""></div>
       <div class="screen-inner menu-layout">
         <div class="menu-copy">
           <div class="landing-label">🏁 Your next lap starts here</div>
@@ -326,13 +322,11 @@
     <div class="race-hud" id="raceHud">
       <div class="hud-top"><div class="hud-chip">LAP <span id="progressText">0%</span></div><div class="hud-chip">SPEED <span id="speedText">0</span> km/h</div></div>
       <button class="hud-pause" id="pauseBtn" aria-label="Pause race">Ⅱ</button>
+      <button class="boost" id="boostBtn">✦ FLY BOOST · 25 COINS</button>
       <div class="hud-bottom">
         <button class="pedal" id="brakeBtn">BRAKE<small>HOLD TO REVERSE</small></button>
-        <button class="boost" id="boostBtn">✦ FLY BOOST · 25 COINS</button>
         <button class="pedal accelerate" id="accelerateBtn">ACCELERATE<small>HOLD TO GO</small></button>
       </div>
-      <div class="steering-readout" id="steeringReadout">STEERING CENTER<div class="steering-meter"><i id="steeringMarker"></i></div></div>
-      <button class="btn small tilt-steering" id="tiltBtn" aria-pressed="false">Enable tilt steering</button>
     </div>
     <div class="countdown" id="countdown"></div>
 
@@ -388,6 +382,8 @@
       { id: "slick", name: "Sport Slick Racing", description: "Wide low-profile racing rubber." }
     ];
 
+    const SAVE_STORAGE_KEY = "raceRushSave";
+    const LEGACY_SAVE_STORAGE_KEY = "coinRallySave";
     const $ = (id) => document.getElementById(id);
     const state = loadState();
     let activeScreen = "splashScreen";
@@ -413,12 +409,19 @@
     let dragState = null;
     const input = { accelerate: false, brake: false, steer: 0, tilt: 0, tiltEnabled: false };
     const race = { progress: 0, speed: 0, lateral: 0, steer: 0, flyTime: 0, flyY: 0, aiProgress: 0, started: false };
+    const tiltInputDevice = navigator.maxTouchPoints > 0 || window.matchMedia("(pointer: coarse)").matches;
     let tiltCenter = null;
     let tiltListenerAttached = false;
+    let tiltPermissionGranted = false;
+    let tiltSensorDetected = false;
+    let tiltSensorTimer = null;
+    let swipePointerId = null;
+    let swipeStartX = 0;
 
     function loadState() {
       try {
-        const saved = JSON.parse(localStorage.getItem("coinRallySave") || "{}");
+        const savedText = localStorage.getItem(SAVE_STORAGE_KEY) || localStorage.getItem(LEGACY_SAVE_STORAGE_KEY) || "{}";
+        const saved = JSON.parse(savedText);
         return {
           coins: Number.isFinite(saved.coins) ? Math.max(0, saved.coins) : 0,
           unlocked: Array.isArray(saved.unlocked) ? [...new Set([0, ...saved.unlocked.filter((x) => Number.isInteger(x) && x >= 0 && x < cars.length)])] : [0],
@@ -430,15 +433,15 @@
           trophies: { golden: Math.max(0, Number(saved.trophies?.golden) || 0), silver: Math.max(0, Number(saved.trophies?.silver) || 0) }
         };
       } catch (error) {
-        console.error("Could not load Coin Rally save:", error);
+        console.error("Could not load Race Rush save:", error);
         return { coins: 0, unlocked: [0], upgrades: {}, stickers: [], tyres: {}, names: {}, paint: {}, trophies: { golden: 0, silver: 0 } };
       }
     }
     function saveState() {
       try {
-        localStorage.setItem("coinRallySave", JSON.stringify(state));
+        localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(state));
       } catch (error) {
-        console.error("Could not save Coin Rally progress:", error);
+        console.error("Could not save Race Rush progress:", error);
         showToast("Your browser couldn't save progress. Check storage settings.");
       }
       updateBalances();
@@ -900,6 +903,7 @@
     }
     function beginRace(restart = false) {
       if (!tracks[selectedTrack]) return showToast("Choose a track first.");
+      document.body.classList.add("race-active");
       $("pauseOverlay").classList.remove("active");
       $("resultOverlay").classList.remove("active");
       if (previewGroup) { clearGroup(previewGroup); previewGroup = null; }
@@ -916,7 +920,7 @@
         scene.add(remoteCar);
       }
       race.progress = 0; race.speed = 0; race.lateral = -1.7; race.flyTime = 0; race.flyY = 0; race.aiProgress = 0; race.started = false;
-      raceRunning = false; paused = false; raceFinished = false; input.accelerate = false; input.brake = false;
+      raceRunning = false; paused = false; raceFinished = false; input.accelerate = false; input.brake = false; input.steer = 0; input.tilt = 0; tiltCenter = null;
       setScreen("raceScreen");
       $("raceHud").classList.add("active");
       $("boostBtn").disabled = state.coins < 25;
@@ -951,6 +955,8 @@
     function finishRace(won) {
       if (raceFinished) return;
       raceFinished = true; raceRunning = false; input.accelerate = false; input.brake = false;
+      input.steer = 0; swipePointerId = null; document.body.classList.remove("race-active");
+      clearTimeout(tiltSensorTimer);
       const reward = won ? 2000 : 200;
       state.coins += reward;
       if (won) state.trophies.golden += 1; else state.trophies.silver += 1;
@@ -982,7 +988,7 @@
         import("https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js"),
         import("https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js")
       ]);
-      const app = initializeApp(firebaseConfig, "coin-rally");
+      const app = initializeApp(firebaseConfig, "race-rush");
       database = getDatabase(app);
       return { ref, update, onValue, runTransaction, onDisconnect, remove };
     }
@@ -1146,58 +1152,81 @@
       if (["ArrowUp", "w"].includes(event.key)) input.accelerate = false;
       if (["ArrowDown", "s"].includes(event.key)) input.brake = false;
     });
-    $("tiltBtn").addEventListener("click", async () => {
+    function handleDeviceOrientation(event) {
+      const gamma = typeof event.gamma === "number" && Number.isFinite(event.gamma) ? event.gamma : NaN;
+      const beta = typeof event.beta === "number" && Number.isFinite(event.beta) ? event.beta : NaN;
+      if (!Number.isFinite(gamma) && !Number.isFinite(beta)) return;
+      const angle = Number(screen.orientation?.angle ?? window.orientation ?? 0);
+      let lateralTilt = Number.isFinite(gamma) ? gamma : 0;
+      if (angle === 90) lateralTilt = Number.isFinite(beta) ? beta : 0;
+      else if (angle === 270 || angle === -90) lateralTilt = Number.isFinite(beta) ? -beta : 0;
+      else if (angle === 180 || angle === -180) lateralTilt = -lateralTilt;
+      tiltSensorDetected = true;
+      if (tiltCenter === null) tiltCenter = lateralTilt;
+      const delta = lateralTilt - tiltCenter;
+      const deadZone = 2.2;
+      const activeTilt = Math.abs(delta) <= deadZone ? 0 : Math.sign(delta) * (Math.abs(delta) - deadZone);
+      input.tilt = THREE.MathUtils.clamp(activeTilt / 19, -1, 1);
+    }
+    async function initializeTiltSteering() {
+      if (!tiltInputDevice) return;
+      const orientationEvent = window.DeviceOrientationEvent;
+      if (!orientationEvent) {
+        input.tiltEnabled = false;
+        showToast("Tilt sensor unavailable. Swipe left or right to steer.");
+        return;
+      }
       try {
-        if (typeof DeviceOrientationEvent === "undefined") throw new Error("Tilt sensors aren't available in this browser. Use the arrow keys to steer.");
-        if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
-          const permission = await DeviceOrientationEvent.requestPermission();
-          if (permission !== "granted") throw new Error("Motion permission was not granted.");
+        if (typeof orientationEvent.requestPermission === "function" && !tiltPermissionGranted) {
+          const permission = await orientationEvent.requestPermission();
+          if (permission !== "granted") {
+            input.tiltEnabled = false;
+            showToast("Motion access denied. Swipe left or right to steer.");
+            return;
+          }
+          tiltPermissionGranted = true;
         }
         if (!tiltListenerAttached) {
-          window.addEventListener("deviceorientation", (event) => {
-            const gamma = typeof event.gamma === "number" && Number.isFinite(event.gamma) ? event.gamma : NaN;
-            const beta = typeof event.beta === "number" && Number.isFinite(event.beta) ? event.beta : NaN;
-            if (!Number.isFinite(gamma) && !Number.isFinite(beta)) return;
-            const angle = Number(screen.orientation?.angle ?? window.orientation ?? 0);
-            let lateralTilt = Number.isFinite(gamma) ? gamma : 0;
-            if (angle === 90) lateralTilt = Number.isFinite(beta) ? beta : 0;
-            else if (angle === 270 || angle === -90) lateralTilt = Number.isFinite(beta) ? -beta : 0;
-            else if (angle === 180 || angle === -180) lateralTilt = -lateralTilt;
-            if (tiltCenter === null) {
-              tiltCenter = lateralTilt;
-              $("tiltBtn").textContent = "Tilt steering on · tilt to steer";
-              $("tiltBtn").classList.add("enabled");
-              showToast("Tilt steering enabled. Tilt left or right to steer.");
-            }
-            const delta = lateralTilt - tiltCenter;
-            const deadZone = 2.2;
-            const activeTilt = Math.abs(delta) <= deadZone ? 0 : Math.sign(delta) * (Math.abs(delta) - deadZone);
-            input.tilt = THREE.MathUtils.clamp(activeTilt / 19, -1, 1);
-          });
+          window.addEventListener("deviceorientation", handleDeviceOrientation, { passive: true });
           tiltListenerAttached = true;
         }
+        tiltSensorDetected = false;
         tiltCenter = null;
         input.tilt = 0;
         input.tiltEnabled = true;
-        $("tiltBtn").setAttribute("aria-pressed", "true");
-        $("tiltBtn").textContent = "Hold level · calibrating";
-        const orientationTimeout = setTimeout(() => {
-          if (tiltCenter !== null || !input.tiltEnabled) return;
+        clearTimeout(tiltSensorTimer);
+        tiltSensorTimer = setTimeout(() => {
+          if (tiltSensorDetected) return;
           input.tiltEnabled = false;
-          $("tiltBtn").setAttribute("aria-pressed", "false");
-          $("tiltBtn").classList.remove("enabled");
-          $("tiltBtn").textContent = "Enable tilt steering";
-          showToast("No tilt sensor was detected. Use the arrow keys to steer.");
+          showToast("Tilt sensor unavailable. Swipe left or right to steer.");
         }, 1800);
-        window.addEventListener("deviceorientation", function calibrationCheck(event) {
-          if ((typeof event.gamma === "number" && Number.isFinite(event.gamma)) ||
-              (typeof event.beta === "number" && Number.isFinite(event.beta))) {
-            clearTimeout(orientationTimeout);
-            window.removeEventListener("deviceorientation", calibrationCheck);
-          }
-        }, { once: true });
-      } catch (error) { showToast(error.message || "Tilt steering is not available on this device."); }
+      } catch (error) {
+        input.tiltEnabled = false;
+        console.error("Could not enable Race Rush tilt steering:", error);
+        showToast("Tilt access unavailable. Swipe left or right to steer.");
+      }
+    }
+    const steeringSurface = $("world");
+    steeringSurface.addEventListener("pointerdown", (event) => {
+      if (!tiltInputDevice || event.pointerType !== "touch" || !raceRunning || paused || input.tiltEnabled) return;
+      swipePointerId = event.pointerId;
+      swipeStartX = event.clientX;
+      input.steer = 0;
+      steeringSurface.setPointerCapture(event.pointerId);
+      event.preventDefault();
     });
+    steeringSurface.addEventListener("pointermove", (event) => {
+      if (event.pointerId !== swipePointerId || !raceRunning || paused) return;
+      input.steer = THREE.MathUtils.clamp((event.clientX - swipeStartX) / 80, -1, 1);
+      event.preventDefault();
+    });
+    function stopSwipeSteering(event) {
+      if (event.pointerId !== swipePointerId) return;
+      swipePointerId = null;
+      input.steer = 0;
+    }
+    steeringSurface.addEventListener("pointerup", stopSwipeSteering);
+    steeringSurface.addEventListener("pointercancel", stopSwipeSteering);
     $("boostBtn").addEventListener("click", () => {
       if (!raceRunning || paused || race.flyTime > 0) return;
       if (state.coins < 25) return showToast("You need 25 Coins to use Fly Boost.");
@@ -1219,6 +1248,8 @@
     function exitToMenu() {
       $("pauseOverlay").classList.remove("active"); $("resultOverlay").classList.remove("active");
       $("raceHud").classList.remove("active"); raceRunning = false; paused = false; multiplayer = false;
+      input.steer = 0; swipePointerId = null; input.tiltEnabled = false; document.body.classList.remove("race-active");
+      clearTimeout(tiltSensorTimer);
       clearGroup(raceGroup); clearGroup(remoteCar); clearGroup(raceSceneGroup);
       raceGroup = remoteCar = raceSceneGroup = null;
       disconnectRoom();
@@ -1257,9 +1288,6 @@
         else if (!multiplayer && race.aiProgress >= 1) finishRace(false);
         $("progressText").textContent = `${Math.min(100, Math.floor(race.progress * 100))}%`;
         $("speedText").textContent = Math.round(race.speed * 3.6).toString();
-        $("steeringReadout").firstChild.textContent = input.tiltEnabled ? "TILT STEERING" : "KEYBOARD STEERING";
-        $("steeringReadout").dataset.steer = race.steer.toFixed(2);
-        $("steeringMarker").style.marginLeft = `calc(${50 + race.steer * 45}% - 4px)`;
         $("boostBtn").disabled = state.coins < 25 || race.flyTime > 0;
         if (multiplayer && Math.floor(performance.now() / 100) !== Math.floor((performance.now() - dt * 1000) / 100)) {
           const at = getTrackPoint(race.progress, race.lateral, .44 + race.flyY);
@@ -1334,7 +1362,11 @@
     });
     $("customNameInput").addEventListener("keydown", (event) => { if (event.key === "Enter") $("saveNameBtn").click(); });
     $("selectTrackBtn").addEventListener("click", () => setScreen("tracksScreen"));
-    $("playBtn").addEventListener("click", () => multiplayer ? startMultiplayerRace() : beginRace());
+    $("playBtn").addEventListener("click", async () => {
+      await initializeTiltSteering();
+      if (multiplayer) await startMultiplayerRace();
+      else beginRace();
+    });
     $("createRoomBtn").addEventListener("click", createRoom);
     $("joinRoomBtn").addEventListener("click", joinRoom);
     $("joinCode").addEventListener("input", (event) => { event.target.value = event.target.value.replace(/\D/g, "").slice(0, 4); });
