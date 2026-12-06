@@ -160,7 +160,7 @@
     .boost { position: absolute; top: 136px; right: 20px; min-height: 44px; padding: 0 15px; border: 1px solid rgba(255,154,87,.55); border-radius: 14px; background: rgba(87,48,25,.86); color: #ffd1ae; pointer-events: auto; cursor: pointer; font-size: 12px; font-weight: 800; }
     .boost:disabled { opacity: .45; }
     .countdown { position: fixed; z-index: 6; inset: 0; display: none; place-items: center; background: rgba(2,9,7,.16); color: var(--mint); font: 700 clamp(80px, 22vw, 200px) "Space Grotesk", sans-serif; text-shadow: 0 10px 50px #000; pointer-events: none; }
-    .countdown.active { display: grid; animation: pop .75s both; }
+    .countdown.active { display: grid; animation: pop .35s both; }
     @keyframes pop { from { opacity: 0; transform: scale(1.5); } to { opacity: 1; transform: scale(1); } }
     .overlay { position: fixed; z-index: 7; inset: 0; display: none; place-items: center; padding: 20px; background: rgba(3,12,9,.72); backdrop-filter: blur(8px); }
     .overlay.active { display: grid; }
@@ -384,6 +384,7 @@
 
     const SAVE_STORAGE_KEY = "raceRushSave";
     const LEGACY_SAVE_STORAGE_KEY = "coinRallySave";
+    const ROAD_HALF_WIDTH = 10.7 / 2;
     const $ = (id) => document.getElementById(id);
     const state = loadState();
     let activeScreen = "splashScreen";
@@ -408,7 +409,7 @@
     let toastTimer = null;
     let dragState = null;
     const input = { accelerate: false, brake: false, steer: 0, tilt: 0, tiltEnabled: false };
-    const race = { progress: 0, speed: 0, lateral: 0, steer: 0, heading: 0, position: new THREE.Vector3(), flyTime: 0, flyY: 0, aiProgress: 0, started: false };
+    const race = { progress: 0, speed: 0, lateral: 0, steer: 0, heading: 0, position: new THREE.Vector3(), flyTime: 0, flyY: 0, aiProgress: 0, curbContact: false, started: false };
     const touchControlsEnabled = window.matchMedia("(pointer: coarse)").matches;
     const tiltInputDevice = touchControlsEnabled;
     let tiltCenter = null;
@@ -923,7 +924,7 @@
     function placeCarOnTrack(carGroup, progress, lateral, flyY = 0, dt = 0) {
       const at = getTrackPoint(progress, lateral, .44 + flyY);
       carGroup.position.copy(at.position);
-      carGroup.rotation.y = Math.atan2(at.tangent.x, at.tangent.z);
+      carGroup.rotation.y = Math.atan2(-at.tangent.x, -at.tangent.z);
       carGroup.userData.wheels?.forEach((wheel) => { wheel.rotation.x += race.speed / .45 * dt; });
     }
     function placePlayerCar(dt = 0) {
@@ -949,10 +950,10 @@
         remoteCar = buildCar(1, { paint: "#3596d2", clean: true });
         scene.add(remoteCar);
       }
-      race.progress = 0; race.speed = 0; race.lateral = -1.7; race.flyTime = 0; race.flyY = 0; race.aiProgress = 0; race.started = false;
+      race.progress = 0; race.speed = 0; race.lateral = -1.7; race.flyTime = 0; race.flyY = 0; race.aiProgress = 0; race.curbContact = false; race.started = false;
       const start = getTrackPoint(0, race.lateral);
       race.position.copy(start.position);
-      race.heading = Math.atan2(start.tangent.x, start.tangent.z);
+      race.heading = Math.atan2(-start.tangent.x, -start.tangent.z);
       raceRunning = false; paused = false; raceFinished = false; input.accelerate = false; input.brake = false; input.steer = 0; input.tilt = 0; tiltCenter = null;
       setScreen("raceScreen");
       $("raceHud").classList.add("active");
@@ -973,7 +974,7 @@
         if (values[index] === "GO!") {
           raceRunning = true; race.started = true; raceStartedAt = performance.now();
           clearInterval(countdownTimer);
-          setTimeout(() => el.classList.remove("active"), 700);
+          setTimeout(() => el.classList.remove("active"), 350);
           return;
         }
         index++;
@@ -1111,7 +1112,7 @@
           const at = getTrackPoint(remoteProgress, Number(otherPlayer.lateral) || 1.7, .45 + (Number(otherPlayer.y) || 0));
           const remoteX = Number(otherPlayer.x), remoteZ = Number(otherPlayer.z), remoteHeading = Number(otherPlayer.rotation);
           remoteCar.position.set(Number.isFinite(remoteX) ? remoteX : at.position.x, at.position.y, Number.isFinite(remoteZ) ? remoteZ : at.position.z);
-          remoteCar.rotation.y = Number.isFinite(remoteHeading) ? remoteHeading : Math.atan2(at.tangent.x, at.tangent.z);
+          remoteCar.rotation.y = Number.isFinite(remoteHeading) ? remoteHeading : Math.atan2(-at.tangent.x, -at.tangent.z);
         }
       }, (error) => {
         console.error("Realtime room listener failed:", error);
@@ -1307,12 +1308,33 @@
         race.speed = THREE.MathUtils.clamp(race.speed, 0, max);
         const steerInput = input.tiltEnabled ? input.tilt : input.steer;
         race.steer += (steerInput - race.steer) * Math.min(1, dt * 8);
-        race.heading += race.steer * (.2 + race.speed * .045) * dt;
-        const forward = new THREE.Vector3(Math.sin(race.heading), 0, Math.cos(race.heading));
-        race.position.addScaledVector(forward, race.speed * dt);
-        const trackPosition = projectToTrack(race.position, race.progress);
-        race.progress = trackPosition.progress;
-        race.lateral = trackPosition.lateral;
+        race.heading -= race.steer * (.2 + race.speed * .045) * dt;
+        const forward = new THREE.Vector3(-Math.sin(race.heading), 0, -Math.cos(race.heading));
+        const nextPosition = race.position.clone().addScaledVector(forward, race.speed * dt);
+        const trackPosition = projectToTrack(nextPosition, race.progress);
+        const trackNormal = getTrackPoint(trackPosition.progress).normal;
+        const vehicleRight = new THREE.Vector3(Math.cos(race.heading), 0, -Math.sin(race.heading));
+        const dimensions = raceGroup.userData.dimensions;
+        const lateralFootprint = dimensions.width / 2 * Math.abs(vehicleRight.dot(trackNormal)) + dimensions.long / 2 * Math.abs(forward.dot(trackNormal));
+        const maxLateral = ROAD_HALF_WIDTH - lateralFootprint - .15;
+        if (Math.abs(trackPosition.lateral) > maxLateral) {
+          const edge = Math.sign(trackPosition.lateral) * maxLateral;
+          race.position.copy(getTrackPoint(trackPosition.progress, edge).position);
+          race.progress = trackPosition.progress;
+          race.lateral = edge;
+          if (!race.curbContact) {
+            race.speed = Math.min(race.speed * .45, 10);
+            race.heading += Math.sign(trackPosition.lateral) * .08;
+          } else {
+            race.speed = Math.max(0, race.speed - 18 * dt);
+          }
+          race.curbContact = true;
+        } else {
+          race.position.copy(nextPosition);
+          race.progress = trackPosition.progress;
+          race.lateral = trackPosition.lateral;
+          if (Math.abs(race.lateral) < maxLateral - .25) race.curbContact = false;
+        }
         if (race.flyTime > 0) {
           race.flyTime = Math.max(0, race.flyTime - dt);
           race.flyY = race.flyTime > 2.2 ? Math.min(4.5, race.flyY + dt * 7) : Math.max(0, race.flyY - dt * 2.1);
@@ -1342,7 +1364,7 @@
       const wheelDelta = raceRunning && !paused ? dt : 0;
       placePlayerCar(wheelDelta);
       if (!multiplayer && remoteCar) placeCarOnTrack(remoteCar, Math.min(race.aiProgress, .999), 1.7, 0, wheelDelta);
-      const forward = new THREE.Vector3(Math.sin(race.heading), 0, Math.cos(race.heading));
+      const forward = new THREE.Vector3(-Math.sin(race.heading), 0, -Math.cos(race.heading));
       const behind = race.position.clone().addScaledVector(forward, -10);
       const targetCamera = new THREE.Vector3(behind.x, 7 + race.flyY * .38, behind.z);
       camera.position.lerp(targetCamera, 1 - Math.exp(-dt * 3));
