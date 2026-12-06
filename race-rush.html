@@ -132,6 +132,7 @@
     .track-card.selected { border-color: var(--mint); box-shadow: 0 0 0 1px var(--mint), 0 0 30px rgba(255,216,76,.14); }
     .track-card strong { display: block; margin: 11px 2px 4px; font: 700 15px "Space Grotesk", sans-serif; }
     .track-card span { display: block; margin: 0 2px 4px; color: var(--muted); font-size: 11px; line-height: 1.45; }
+    .track-card .track-record { color: var(--mint); font-weight: 800; }
     .track-map { width: 100%; height: 110px; border-radius: 10px; background: #162a21; }
     .track-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 18px; }
     .trophy-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 20px 0; }
@@ -172,6 +173,18 @@
     .overlay-card { width: min(470px, 100%); padding: 28px; text-align: center; }
     .overlay-card .actions { margin-top: 20px; }
     .result-icon { font-size: 48px; }
+    .result-card { max-height: calc(100vh - 48px); overflow-y: auto; }
+    .result-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 18px 0 12px; }
+    .result-stat { min-width: 0; padding: 10px 7px; border: 1px solid var(--panel-border); border-radius: 12px; background: rgba(4,14,11,.5); text-align: center; }
+    .result-stat span { display: block; color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .08em; }
+    .result-stat strong { display: block; margin-top: 5px; color: var(--mint); font: 700 14px "Space Grotesk", sans-serif; white-space: nowrap; }
+    .medal-result { display: flex; align-items: center; gap: 12px; margin: 12px 0 18px; padding: 12px 14px; border: 1px solid var(--panel-border); border-radius: 14px; background: rgba(4,14,11,.5); text-align: left; }
+    .medal-result-icon { flex: none; font-size: 30px; }
+    .medal-result strong { display: block; font: 700 13px "Space Grotesk", sans-serif; }
+    .medal-result p { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.4; }
+    .medal-result.gold { border-color: rgba(255,216,76,.65); box-shadow: 0 0 24px rgba(255,216,76,.12); }
+    .medal-result.silver { border-color: rgba(210,225,230,.48); }
+    .medal-result.bronze { border-color: rgba(216,145,98,.5); }
     .confetti { position: fixed; z-index: 8; top: -20px; width: 9px; height: 15px; pointer-events: none; animation: fall 2.8s linear forwards; }
     @keyframes fall { to { transform: translateY(110vh) rotate(760deg); opacity: .2; } }
     .permission-note { color: var(--muted); font-size: 11px; }
@@ -198,7 +211,7 @@
       .garage-view { min-height: 230px; }
       .track-grid { grid-template-columns: 1fr; }
       .track-card { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 0 12px; }
-      .track-map { grid-row: span 2; height: 84px; }
+      .track-map { grid-row: span 3; height: 84px; }
       .track-card strong { margin-top: 0; }
       .room-options { grid-template-columns: 1fr; }
       .trophy-grid { grid-template-columns: 1fr; }
@@ -306,7 +319,7 @@
       <div class="screen-inner glass panel">
         <div class="panel-head"><div><div class="eyebrow">Step 3 · Track selection</div><h2>Pick your route</h2><p class="muted">Three original circuits are ready to race.</p></div><button class="btn ghost small" data-screen="garageScreen">← Garage</button></div>
         <div class="track-grid" id="trackGrid"></div>
-        <div class="track-actions"><span class="permission-note">Track preview layouts are original placeholders; replace these circuits when your map designs are ready.</span><button class="btn" id="playBtn">Play →</button></div>
+        <div class="track-actions"><span class="permission-note">Race each route's unique scenery and lighting. Earn medals by finishing cleanly and beating your rival.</span><button class="btn" id="playBtn">Play →</button></div>
       </div>
     </section>
 
@@ -339,7 +352,22 @@
       <div class="glass overlay-card"><div class="eyebrow">Take a breather</div><h2>Race paused</h2><p class="muted" id="pauseMessage">Your race is paused. Take your time.</p><div class="actions"><button class="btn" id="resumeBtn">Resume</button><button class="btn secondary" id="restartBtn">Restart Race</button><button class="btn danger" id="exitRaceBtn">Exit to Menu</button></div></div>
     </div>
     <div class="overlay" id="resultOverlay">
-      <div class="glass overlay-card"><div class="result-icon" id="resultIcon">🏁</div><div class="eyebrow">Race complete</div><h2 id="resultTitle">Well Done!</h2><p class="muted" id="resultMessage"></p><div class="actions"><button class="btn" id="resultRestartBtn">Restart</button><button class="btn secondary" id="resultTrophyBtn">Trophy Room</button><button class="btn ghost" id="resultExitBtn">Exit</button></div></div>
+      <div class="glass overlay-card result-card">
+        <div class="result-icon" id="resultIcon">🏁</div>
+        <div class="eyebrow">Race complete</div>
+        <h2 id="resultTitle">Well Done!</h2>
+        <p class="muted" id="resultMessage"></p>
+        <div class="result-stats">
+          <div class="result-stat"><span>FINISH TIME</span><strong id="resultTime">—</strong></div>
+          <div class="result-stat"><span>PERSONAL BEST</span><strong id="resultBestTime">—</strong></div>
+          <div class="result-stat"><span>CURB HITS</span><strong id="resultCurbHits">0</strong></div>
+        </div>
+        <div class="medal-result" id="medalResult">
+          <span class="medal-result-icon" id="medalIcon">🏁</span>
+          <div><strong id="medalTitle">No medal this run</strong><p id="medalMessage"></p></div>
+        </div>
+        <div class="actions"><button class="btn" id="resultRestartBtn">Restart</button><button class="btn secondary" id="resultTrophyBtn">Trophy Room</button><button class="btn ghost" id="resultExitBtn">Exit</button></div>
+      </div>
     </div>
     <div class="modal-backdrop" id="nameModal">
       <div class="glass modal"><div class="eyebrow">Personalize your ride</div><h2>Write your name</h2><p class="muted">Your custom name will be painted onto your car.</p><input class="field" id="customNameInput" maxlength="16" placeholder="Your name"><div class="actions"><button class="btn" id="saveNameBtn">Paint it on</button><button class="btn ghost" id="cancelNameBtn">Cancel</button></div></div>
@@ -372,6 +400,11 @@
       { name: "Neon City Run", note: "A fast urban straight with gentle sweeping turns.", points: [[0,0],[0,70],[16,142],[30,215],[22,290],[-8,360],[-50,416],[-102,450],[-160,444],[-204,405],[-210,350],[-186,292],[-145,248],[-95,220],[-53,183],[-30,132],[-26,75],[-30,0]] },
       { name: "Redrock Canyon", note: "A dusty desert route with tight hairpin corners.", points: [[0,0],[0,58],[22,118],[70,164],[128,178],[160,148],[144,110],[93,92],[65,62],[76,28],[119,10],[155,-25],[148,-68],[105,-92],[50,-82],[10,-56],[-31,-35],[-78,-42],[-105,-76],[-90,-117],[-40,-134],[15,-128],[62,-147],[80,-188],[60,-230]] },
       { name: "Coastal Switchback", note: "A mountain-side climb full of flowing S-curves.", points: [[0,0],[26,60],[70,104],[112,96],[128,62],[111,28],[76,12],[66,42],[89,76],[133,102],[178,91],[196,53],[178,20],[142,3],[130,33],[150,70],[193,95],[236,82],[252,44],[232,12],[197,-4],[178,20],[194,55],[232,75],[273,59],[290,22],[271,-8],[239,-22]] }
+    ];
+    const trackEnvironments = [
+      { background: "#11152c", fog: "#1d2040", fogNear: 65, fogFar: 300, field: "#191a32", shoulder: "#735583", roadEdge: "#292940", road: "#424257", line: "#b6faff", arrow: "#88f5ff", barrier: "#c273e8", hemisphere: "#b7c8ff", groundLight: "#27243c", key: "#e1ddff", fill: "#60dfff", building: "#263153", glow: "#ed6fff" },
+      { background: "#392126", fog: "#58372f", fogNear: 55, fogFar: 270, field: "#523c34", shoulder: "#a1674b", roadEdge: "#3b2e2b", road: "#5b4b42", line: "#f4d6a0", arrow: "#ffd184", barrier: "#df9259", hemisphere: "#ffd6b0", groundLight: "#423029", key: "#ffd09a", fill: "#ff7b55", rock: "#9b563c", rockLight: "#c4794e" },
+      { background: "#14394b", fog: "#21566a", fogNear: 70, fogFar: 340, field: "#1c4855", shoulder: "#518e86", roadEdge: "#2c4147", road: "#526363", line: "#d9f6e8", arrow: "#9cf2df", barrier: "#83d2ca", hemisphere: "#c6f4ff", groundLight: "#1e3c47", key: "#fff1d9", fill: "#5dd8e8", sea: "#17657b", trunk: "#65513b", foliage: "#24554b" }
     ];
     const paintColors = ["#d9e3dc","#d44337","#2789e8","#b8ea64","#f0b844","#6e5bb8","#101716"];
     const stickerCatalog = [
@@ -406,7 +439,6 @@
     let handledRestartAt = 0;
     let otherPlayer = null;
     let remoteUnsubscribe = null;
-    let raceStartedAt = 0;
     let raceRunning = false;
     let paused = false;
     let raceFinished = false;
@@ -415,7 +447,7 @@
     let toastTimer = null;
     let dragState = null;
     const input = { accelerate: false, brake: false, steer: 0, tilt: 0, tiltEnabled: false };
-    const race = { progress: 0, speed: 0, lateral: 0, steer: 0, heading: 0, position: new THREE.Vector3(), flyTime: 0, flyY: 0, aiProgress: 0, curbContact: false, started: false };
+    const race = { progress: 0, speed: 0, lateral: 0, steer: 0, heading: 0, position: new THREE.Vector3(), flyTime: 0, flyY: 0, aiProgress: 0, curbContact: false, curbHits: 0, elapsed: 0, started: false };
     const touchControlsEnabled = window.matchMedia("(pointer: coarse)").matches;
     const tiltInputDevice = touchControlsEnabled;
     let tiltCenter = null;
@@ -438,11 +470,12 @@
           tyres: saved.tyres && typeof saved.tyres === "object" ? saved.tyres : {},
           names: saved.names && typeof saved.names === "object" ? saved.names : {},
           paint: saved.paint && typeof saved.paint === "object" ? saved.paint : {},
+          trackRecords: saved.trackRecords && typeof saved.trackRecords === "object" && !Array.isArray(saved.trackRecords) ? saved.trackRecords : {},
           trophies: { golden: Math.max(0, Number(saved.trophies?.golden) || 0), silver: Math.max(0, Number(saved.trophies?.silver) || 0) }
         };
       } catch (error) {
         console.error("Could not load Race Rush save:", error);
-        return { coins: 0, unlocked: [0], upgrades: {}, stickers: [], tyres: {}, names: {}, paint: {}, trophies: { golden: 0, silver: 0 } };
+        return { coins: 0, unlocked: [0], upgrades: {}, stickers: [], tyres: {}, names: {}, paint: {}, trackRecords: {}, trophies: { golden: 0, silver: 0 } };
       }
     }
     function saveState() {
@@ -497,7 +530,8 @@
     scene.fog = new THREE.Fog("#11142c", 65, 260);
     const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, .1, 1000);
     camera.position.set(6, 6, 10);
-    scene.add(new THREE.HemisphereLight("#d9f7e3", "#283329", 2.1));
+    const hemisphereLight = new THREE.HemisphereLight("#d9f7e3", "#283329", 2.1);
+    scene.add(hemisphereLight);
     const keyLight = new THREE.DirectionalLight("#fff1d2", 3);
     keyLight.position.set(-5, 12, 8);
     keyLight.castShadow = true;
@@ -506,6 +540,17 @@
     const fillLight = new THREE.PointLight("#78e9b5", 70, 38);
     fillLight.position.set(7, 5, -4);
     scene.add(fillLight);
+    const defaultEnvironment = { background: "#11142c", fog: "#11142c", fogNear: 65, fogFar: 260, hemisphere: "#d9f7e3", groundLight: "#283329", key: "#fff1d2", fill: "#78e9b5" };
+    function applyEnvironment(environment = defaultEnvironment) {
+      scene.background.set(environment.background);
+      scene.fog.color.set(environment.fog);
+      scene.fog.near = environment.fogNear;
+      scene.fog.far = environment.fogFar;
+      hemisphereLight.color.set(environment.hemisphere);
+      hemisphereLight.groundColor.set(environment.groundLight);
+      keyLight.color.set(environment.key);
+      fillLight.color.set(environment.fill);
+    }
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), new THREE.MeshStandardMaterial({ color: "#1a1c34", roughness: 1 }));
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -.13;
@@ -634,6 +679,15 @@
       addBox(group, .42, car.style === "hatch" ? .3 : .14, .08, headlightMat, width * .34, .94, -long / 2 - .07);
       addBox(group, .38, .2, .08, tailMat, -width * .37, 1, long / 2 + .05);
       addBox(group, .38, .2, .08, tailMat, width * .37, 1, long / 2 + .05);
+      const boostMaterial = new THREE.MeshBasicMaterial({ color: "#ff5d24", transparent: true, opacity: .95 });
+      const boostFlames = [];
+      for (const x of [-.42, .42]) {
+        const flame = new THREE.Mesh(new THREE.ConeGeometry(.15, .8, 6), boostMaterial);
+        flame.rotation.x = Math.PI / 2;
+        flame.position.set(x, 1.15, long / 2 + .75);
+        flame.visible = false;
+        group.add(flame); boostFlames.push(flame);
+      }
       if (car.style === "roadster") {
         addBox(group, .25, .3, .44, trim, -width / 2 - .02, .72, -.2);
         addBox(group, .25, .3, .44, trim, width / 2 + .02, .72, -.2);
@@ -685,6 +739,7 @@
       }
       group.userData.wheels = wheels;
       group.userData.brakeLightMaterial = tailMat;
+      group.userData.boostFlames = boostFlames;
       group.userData.basePaint = bodyMaterial;
       group.userData.dimensions = { width, long };
       return group;
@@ -806,6 +861,16 @@
         const card = document.createElement("button");
         card.className = `track-card${selectedTrack === index ? " selected" : ""}`;
         card.innerHTML = `<canvas class="track-map" width="300" height="160" aria-hidden="true"></canvas><strong>0${index + 1} · ${track.name}</strong><span>${track.note}</span>`;
+        const record = state.trackRecords[index] && typeof state.trackRecords[index] === "object" ? state.trackRecords[index] : {};
+        const savedMedal = Number(record.bestMedal);
+        const medalLevel = Number.isInteger(savedMedal) ? THREE.MathUtils.clamp(savedMedal, 0, 3) : 0;
+        const bestTime = Number(record.bestTime);
+        const medalNames = ["No medal yet", "Bronze", "Silver", "Gold"];
+        const medalIcons = ["🏁", "🥉", "🥈", "🥇"];
+        const recordLine = document.createElement("span");
+        recordLine.className = "track-record";
+        recordLine.textContent = medalLevel ? `${medalIcons[medalLevel]} ${medalNames[medalLevel]} medal · ${Number.isFinite(bestTime) && bestTime > 0 ? formatRaceTime(bestTime) : "No time"}` : "🏁 No medal yet";
+        card.append(recordLine);
         card.addEventListener("click", () => { selectedTrack = index; renderTrackCards(); });
         grid.append(card);
         drawTrackPreview(card.querySelector("canvas"), track.points, index);
@@ -872,23 +937,46 @@
       mesh.receiveShadow = true; mesh.castShadow = false;
       return mesh;
     }
+    function createSideRibbon(side, innerOffset, width, material, yOffset) {
+      const verts = [], indices = [];
+      for (let i = 0; i <= 180; i++) {
+        const t = i / 180;
+        const point = trackCurve.getPointAt(t);
+        const tangent = trackCurve.getTangentAt(t);
+        const normal = new THREE.Vector3(-tangent.z, 0, tangent.x);
+        const inner = innerOffset * side, outer = (innerOffset + width) * side;
+        verts.push(point.x + normal.x * inner, yOffset, point.z + normal.z * inner);
+        verts.push(point.x + normal.x * outer, yOffset, point.z + normal.z * outer);
+        if (i < 180) { const a = i * 2; indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
+      geometry.setIndex(indices); geometry.computeVertexNormals();
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.receiveShadow = false; mesh.castShadow = false;
+      return mesh;
+    }
     function createTrack(index) {
       if (raceSceneGroup) clearGroup(raceSceneGroup);
       raceSceneGroup = new THREE.Group(); scene.add(raceSceneGroup);
       const raw = tracks[index].points.map(([x, z]) => new THREE.Vector3(x, 0, z));
       trackCurve = new THREE.CatmullRomCurve3(raw, false, "catmullrom", .3);
       trackLength = trackCurve.getLength();
-      const groundColor = ["#252842", "#392c3c", "#1d344c"][index];
-      const field = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), new THREE.MeshStandardMaterial({ color: groundColor, roughness: 1 }));
+      const theme = trackEnvironments[index];
+      applyEnvironment(theme);
+      const field = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), new THREE.MeshStandardMaterial({ color: theme.field, roughness: 1 }));
       field.rotation.x = -Math.PI / 2; field.position.y = -.22; field.receiveShadow = true; raceSceneGroup.add(field);
-      raceSceneGroup.add(createRibbon([], 12, new THREE.MeshStandardMaterial({ color: "#6d756e", roughness: .95 }), -.05));
-      raceSceneGroup.add(createRibbon([], 11.1, new THREE.MeshStandardMaterial({ color: "#303632", roughness: .95 }), 0));
-      raceSceneGroup.add(createRibbon([], 10.7, new THREE.MeshStandardMaterial({ color: "#555c57", roughness: .92 }), .035));
-      raceSceneGroup.add(createRibbon([], .15, new THREE.MeshBasicMaterial({ color: "#ded7b5" }), .055));
+      if (index === 2) {
+        raceSceneGroup.add(createSideRibbon(1, 10.5, 65, new THREE.MeshBasicMaterial({ color: theme.sea, side: THREE.DoubleSide }), -.14));
+      }
+      raceSceneGroup.add(createRibbon([], 12, new THREE.MeshStandardMaterial({ color: theme.shoulder, roughness: .95 }), -.05));
+      raceSceneGroup.add(createRibbon([], 11.1, new THREE.MeshStandardMaterial({ color: theme.roadEdge, roughness: .95 }), 0));
+      raceSceneGroup.add(createRibbon([], 10.7, new THREE.MeshStandardMaterial({ color: theme.road, roughness: .92 }), .035));
+      raceSceneGroup.add(createRibbon([], .15, new THREE.MeshBasicMaterial({ color: theme.line }), .055));
       chevrons = [];
       for (let i = .045; i < .99; i += .055) {
         const at = getTrackPoint(i, 0, .085);
-        const arrow = new THREE.Mesh(new THREE.ConeGeometry(.5, 1.35, 3), new THREE.MeshBasicMaterial({ color: "#baff6c" }));
+        const arrow = new THREE.Mesh(new THREE.ConeGeometry(.5, 1.35, 3), new THREE.MeshBasicMaterial({ color: theme.arrow }));
         arrow.rotation.x = Math.PI / 2;
         arrow.rotation.y = Math.atan2(at.tangent.x, at.tangent.z);
         arrow.position.copy(at.position);
@@ -908,23 +996,43 @@
           barrierPoints.push(point.addScaledVector(normal, side * 6.7).setY(.45));
         }
         const barrierCurve = new THREE.CatmullRomCurve3(barrierPoints);
-        const barrier = new THREE.Mesh(new THREE.TubeGeometry(barrierCurve, 180, .24, 8, false), makeMaterial(index === 1 ? "#ae7541" : "#a8b7ac", { metalness: .35, roughness: .5 }));
+        const barrier = new THREE.Mesh(new THREE.TubeGeometry(barrierCurve, 180, .24, 8, false), makeMaterial(theme.barrier, { metalness: .35, roughness: .5 }));
         barrier.castShadow = true; raceSceneGroup.add(barrier);
         for (let i = 6; i < 180; i += 12) {
           const p = barrierCurve.getPointAt(i / 180);
-          const post = new THREE.Mesh(new THREE.BoxGeometry(.2, .6, .2), makeMaterial("#88938d"));
+          const post = new THREE.Mesh(new THREE.BoxGeometry(.2, .6, .2), makeMaterial(theme.barrier));
           post.position.set(p.x, .1, p.z); raceSceneGroup.add(post);
         }
       }
       for (let i = 0; i < 36; i++) {
-        const at = trackCurve.getPointAt(i / 36);
-        const tree = new THREE.Group();
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.13, .2, 1.2, 6), makeMaterial(index === 1 ? "#725139" : "#56483a"));
-        trunk.position.y = .5; tree.add(trunk);
-        const crown = new THREE.Mesh(new THREE.ConeGeometry(index === 1 ? .2 : .8, index === 1 ? .3 : 2, 7), makeMaterial(index === 1 ? "#ce704c" : "#384567"));
-        crown.position.y = 1.7; tree.add(crown);
-        const tangent = trackCurve.getTangentAt(i / 36), normal = new THREE.Vector3(-tangent.z, 0, tangent.x);
-        tree.position.set(at.x + normal.x * (12 + (i % 3) * 2), 0, at.z + normal.z * (12 + (i % 3) * 2)); raceSceneGroup.add(tree);
+        const progress = (i + .5) / 36;
+        const at = trackCurve.getPointAt(progress);
+        const tangent = trackCurve.getTangentAt(progress), normal = new THREE.Vector3(-tangent.z, 0, tangent.x);
+        const side = i % 2 === 0 ? -1 : 1;
+        const scenery = new THREE.Group();
+        if (index === 0) {
+          const width = 3 + (i % 3) * 1.2, height = 11 + (i % 6) * 3, depth = 3.5 + (i % 2);
+          const tower = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), makeMaterial(theme.building, { metalness: .4, roughness: .55, emissive: theme.glow, emissiveIntensity: .16 }));
+          tower.position.y = height / 2; scenery.add(tower);
+          const lightStrip = new THREE.Mesh(new THREE.BoxGeometry(.14, height * .72, .08), new THREE.MeshBasicMaterial({ color: theme.glow }));
+          lightStrip.position.set(0, height / 2, -depth / 2 - .05); scenery.add(lightStrip);
+          scenery.rotation.y = Math.atan2(side * normal.x, side * normal.z);
+        } else if (index === 1) {
+          const height = 6 + (i % 5) * 2, radius = 1.8 + (i % 3) * .45;
+          const rock = new THREE.Mesh(new THREE.ConeGeometry(radius, height, 5), makeMaterial(i % 2 ? theme.rock : theme.rockLight, { roughness: .95 }));
+          rock.position.y = height / 2; scenery.add(rock);
+          const boulder = new THREE.Mesh(new THREE.DodecahedronGeometry(radius * .62, 0), makeMaterial(theme.rock, { roughness: 1 }));
+          boulder.position.set(radius * .65, radius * .42, .35); boulder.rotation.set(.2, i, .3); scenery.add(boulder);
+        } else {
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.13, .23, 1.5, 6), makeMaterial(theme.trunk));
+          trunk.position.y = .65; scenery.add(trunk);
+          const lowerCrown = new THREE.Mesh(new THREE.ConeGeometry(1.35, 2.5, 7), makeMaterial(theme.foliage));
+          lowerCrown.position.y = 2.1; scenery.add(lowerCrown);
+          const upperCrown = new THREE.Mesh(new THREE.ConeGeometry(.9, 2.1, 7), makeMaterial(theme.foliage));
+          upperCrown.position.y = 3.55; scenery.add(upperCrown);
+        }
+        scenery.position.set(at.x + normal.x * side * (13 + (i % 4) * 2), 0, at.z + normal.z * side * (13 + (i % 4) * 2));
+        raceSceneGroup.add(scenery);
       }
       camera.far = 600;
     }
@@ -938,6 +1046,8 @@
       raceGroup.position.set(race.position.x, .44 + race.flyY, race.position.z);
       raceGroup.rotation.y = race.heading;
       raceGroup.userData.wheels?.forEach((wheel) => { wheel.rotation.x += race.speed / .45 * dt; });
+      const flameScale = 1 + Math.sin(performance.now() * .035) * .16;
+      raceGroup.userData.boostFlames?.forEach((flame) => { flame.visible = race.flyTime > 0; flame.scale.y = flameScale; });
     }
     function beginRace(restart = false) {
       if (!tracks[selectedTrack]) return showToast("Choose a track first.");
@@ -957,7 +1067,7 @@
         remoteCar = buildCar(1, { paint: "#3596d2", clean: true });
         scene.add(remoteCar);
       }
-      race.progress = 0; race.speed = 0; race.lateral = -1.7; race.flyTime = 0; race.flyY = 0; race.aiProgress = 0; race.curbContact = false; race.started = false;
+      race.progress = 0; race.speed = 0; race.lateral = -1.7; race.flyTime = 0; race.flyY = 0; race.aiProgress = 0; race.curbContact = false; race.curbHits = 0; race.elapsed = 0; race.started = false;
       const start = getTrackPoint(0, race.lateral);
       race.position.copy(start.position);
       race.heading = Math.atan2(-start.tangent.x, -start.tangent.z);
@@ -979,7 +1089,7 @@
         el.textContent = values[index];
         el.classList.remove("active"); void el.offsetWidth; el.classList.add("active");
         if (values[index] === "GO!") {
-          raceRunning = true; race.started = true; raceStartedAt = performance.now();
+          raceRunning = true; race.started = true;
           clearInterval(countdownTimer);
           setTimeout(() => el.classList.remove("active"), 350);
           return;
@@ -993,18 +1103,56 @@
       if (isMultiplayer) setScreen("roomsScreen");
       else { roomCode = ""; otherPlayer = null; setScreen("showroomScreen"); }
     }
+    function formatRaceTime(time) {
+      const minutes = Math.floor(time / 60).toString().padStart(2, "0");
+      const seconds = (time % 60).toFixed(2).padStart(5, "0");
+      return `${minutes}:${seconds}`;
+    }
     function finishRace(won) {
       if (raceFinished) return;
       raceFinished = true; raceRunning = false; input.accelerate = false; input.brake = false;
       input.steer = 0; swipePointerId = null; document.body.classList.remove("race-active");
       clearTimeout(tiltSensorTimer);
+      const playerFinished = race.progress >= 1;
+      const medalLevel = !playerFinished ? 0 : race.curbHits === 0 && won ? 3 : race.curbHits <= 2 ? 2 : 1;
+      const previousRecord = state.trackRecords[selectedTrack] && typeof state.trackRecords[selectedTrack] === "object" ? state.trackRecords[selectedTrack] : {};
+      const previousTime = Number(previousRecord.bestTime);
+      const hasPreviousTime = Number.isFinite(previousTime) && previousTime > 0;
+      const previousMedal = Number(previousRecord.bestMedal);
+      const bestMedalBefore = Number.isInteger(previousMedal) ? THREE.MathUtils.clamp(previousMedal, 0, 3) : 0;
+      let bestTime = hasPreviousTime ? previousTime : null;
+      let bestMedal = bestMedalBefore;
+      const isNewBestTime = playerFinished && (!hasPreviousTime || race.elapsed < previousTime);
+      if (playerFinished) {
+        bestTime = hasPreviousTime ? Math.min(previousTime, race.elapsed) : race.elapsed;
+        bestMedal = Math.max(bestMedalBefore, medalLevel);
+        state.trackRecords[selectedTrack] = { bestTime, bestMedal };
+      }
+      const isNewBestMedal = playerFinished && medalLevel > bestMedalBefore;
+      const medalNames = ["No medal this run", "Bronze medal", "Silver medal", "Gold medal"];
+      const medalIcons = ["🏁", "🥉", "🥈", "🥇"];
+      const medalClasses = ["", "bronze", "silver", "gold"];
+      let medalMessage = "The rival finished first. Complete the course to earn a medal.";
+      if (playerFinished && medalLevel === 1) medalMessage = `Finished with ${race.curbHits} curb hits. Keep it to two or fewer for Silver.`;
+      else if (playerFinished && medalLevel === 2) medalMessage = race.curbHits === 0 ? "Clean driving. Beat the rival to earn Gold." : `Finished with ${race.curbHits} curb hits. Avoid all hits and win for Gold.`;
+      else if (playerFinished) medalMessage = "Won with a clean run: no curb hits.";
+      if (isNewBestMedal) medalMessage += " New best medal on this track!";
+      else if (bestMedalBefore > medalLevel) medalMessage += ` Track best: ${medalNames[bestMedalBefore]}.`;
       const reward = won ? 2000 : 200;
       state.coins += reward;
       if (won) state.trophies.golden += 1; else state.trophies.silver += 1;
       saveState();
       $("resultTitle").textContent = won ? "Well Done!" : "Race complete!";
       $("resultIcon").textContent = won ? "🏆" : "🥈";
-      $("resultMessage").textContent = won ? `You won! ${reward.toLocaleString()} Coins and 1 Golden Trophy are yours.` : `You earned ${reward} Coins and 1 Silver Trophy. Better luck next time!`;
+      const outcome = won ? `You won! ${reward.toLocaleString()} Coins and 1 Golden Trophy are yours.` : playerFinished ? `You finished, but your rival won. You earned ${reward} Coins and 1 Silver Trophy.` : `Your rival reached the finish first. You earned ${reward} Coins and 1 Silver Trophy.`;
+      $("resultMessage").textContent = `${outcome}${isNewBestTime ? " New personal best!" : ""}`;
+      $("resultTime").textContent = playerFinished ? formatRaceTime(race.elapsed) : "—";
+      $("resultBestTime").textContent = bestTime === null ? "—" : formatRaceTime(bestTime);
+      $("resultCurbHits").textContent = race.curbHits.toString();
+      $("medalResult").className = `medal-result${medalClasses[medalLevel] ? ` ${medalClasses[medalLevel]}` : ""}`;
+      $("medalIcon").textContent = medalIcons[medalLevel];
+      $("medalTitle").textContent = medalNames[medalLevel];
+      $("medalMessage").textContent = medalMessage;
       $("resultOverlay").classList.add("active");
       $("raceHud").classList.remove("active");
       if (won) confetti();
@@ -1285,7 +1433,7 @@
     });
     $("resumeBtn").addEventListener("click", () => {
       $("pauseOverlay").classList.remove("active"); paused = false;
-      if (!race.started) countdown(); else { raceRunning = true; raceStartedAt = performance.now(); }
+    if (!race.started) countdown(); else { raceRunning = true; }
     });
     $("restartBtn").addEventListener("click", resetRace);
     $("resultRestartBtn").addEventListener("click", resetRace);
@@ -1298,6 +1446,7 @@
       clearTimeout(tiltSensorTimer);
       clearGroup(raceGroup); clearGroup(remoteCar); clearGroup(raceSceneGroup);
       raceGroup = remoteCar = raceSceneGroup = null;
+      applyEnvironment();
       disconnectRoom();
       setScreen("menuScreen");
     }
@@ -1307,6 +1456,7 @@
       if (!raceGroup || !trackCurve) return;
       raceGroup.userData.brakeLightMaterial.color.set(input.brake && raceRunning && !paused ? "#ff241a" : "#7d1616");
       if (raceRunning && !paused && !raceFinished) {
+        race.elapsed += dt;
         const throttle = input.accelerate ? 1 : 0;
         const braking = input.brake ? 1 : 0;
         const upgrade = Number(state.upgrades[selectedCar]) || 0;
@@ -1332,6 +1482,7 @@
           race.progress = trackPosition.progress;
           race.lateral = edge;
           if (!race.curbContact) {
+            race.curbHits++;
             race.speed = Math.min(race.speed * .45, 10);
             race.heading += Math.sign(trackPosition.lateral) * .08;
           } else {
