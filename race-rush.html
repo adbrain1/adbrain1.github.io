@@ -161,14 +161,11 @@
     .modal .field { margin: 12px 0; }
     .race-hud { position: fixed; z-index: 5; inset: 0; display: none; pointer-events: none; }
     .race-hud.active { display: block; }
-    .hud-top { position: absolute; top: 82px; left: clamp(16px, 4vw, 48px); display: flex; gap: 20px; align-items: flex-start; }
-    .hud-metric { display: flex; min-width: 96px; flex-direction: column; gap: 3px; padding-left: 10px; border-left: 2px solid #ffe34a; text-shadow: 0 1px 5px rgba(0,0,0,.9); }
-    .hud-progress { width: 140px; border-color: #55d8ff; }
+    .hud-top { position: absolute; top: 82px; left: clamp(16px, 4vw, 48px); }
+    .hud-speed { display: flex; min-width: 96px; flex-direction: column; gap: 3px; padding-left: 10px; border-left: 2px solid #ffe34a; text-shadow: 0 1px 5px rgba(0,0,0,.9); }
     .hud-label { color: rgba(255,255,255,.9); font-size: 8px; font-weight: 800; letter-spacing: .18em; }
     .hud-value { display: flex; align-items: baseline; gap: 5px; color: #fff; font: 700 clamp(21px, 2.4vw, 30px)/1 "Space Grotesk", sans-serif; }
-    .hud-value small { color: #ffe34a; font: 800 9px "DM Sans", sans-serif; letter-spacing: .08em; }
-    .hud-meter { width: 100%; height: 2px; margin-top: 1px; overflow: hidden; background: rgba(255,255,255,.45); }
-    .hud-meter-fill { display: block; width: 0; height: 100%; background: #55d8ff; box-shadow: 0 0 8px #55d8ff; }
+    .hud-value small { color: #ffe34a; font: 800 10px "DM Sans", sans-serif; letter-spacing: .08em; }
     .hud-pause { position: absolute; top: 76px; right: clamp(16px, 4vw, 48px); display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid rgba(255,255,255,.8); border-radius: 50%; background: transparent; color: #fff; pointer-events: auto; cursor: pointer; transition: transform .18s ease, border-color .18s ease, background .18s ease; }
     .hud-pause svg { display: block; width: 17px; height: 17px; fill: currentColor; }
     .hud-pause:hover { transform: translateY(-2px); border-color: #ffe34a; background: rgba(255,255,255,.14); }
@@ -176,11 +173,15 @@
     .hud-pause:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
     .hud-bottom { position: absolute; right: 20px; bottom: max(20px, env(safe-area-inset-bottom)); left: 20px; display: flex; justify-content: space-between; align-items: end; gap: 10px; }
     .race-hud, .race-hud * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    .accelerate-stack { display: flex; width: clamp(84px, 16vw, 134px); flex-direction: column; gap: 8px; }
     .pedal { width: clamp(84px, 16vw, 134px); height: clamp(72px, 13vw, 106px); border: 1px solid rgba(255,255,255,.8); border-radius: 20px; background: rgba(255,255,255,.12); color: #fff; pointer-events: auto; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; font-weight: 800; text-shadow: 0 1px 5px rgba(0,0,0,.9); }
     .pedal small { display: block; margin-top: 4px; color: rgba(255,255,255,.92); font-size: 10px; }
     .pedal.accelerate { border-color: #ffe34a; background: rgba(255,216,76,.18); color: #fff5c8; font-size: clamp(9px, 2.1vw, 11px); letter-spacing: -.02em; white-space: nowrap; }
-    .boost { position: absolute; top: 130px; right: clamp(16px, 4vw, 48px); min-height: 38px; padding: 0 14px; border: 1px solid rgba(255,190,103,.9); border-radius: 99px; background: transparent; color: #ffe0ad; pointer-events: auto; cursor: pointer; font-size: 11px; font-weight: 800; text-shadow: 0 1px 5px rgba(0,0,0,.9); }
+    .boost { display: flex; width: 100%; height: clamp(72px, 13vw, 106px); flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0 6px; border: 1px solid rgba(255,190,103,.9); border-radius: 20px; background: rgba(255,255,255,.12); color: #ffe0ad; pointer-events: auto; cursor: pointer; font-size: clamp(9px, 2.1vw, 11px); font-weight: 800; text-shadow: 0 1px 5px rgba(0,0,0,.9); }
     .boost:disabled { opacity: .45; }
+    .boost small { color: rgba(255,255,255,.92); font-size: 10px; }
+    .boost-key-hint { position: absolute; top: 130px; right: clamp(16px, 4vw, 48px); display: flex; align-items: center; gap: 8px; color: #ffe0ad; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-shadow: 0 1px 5px rgba(0,0,0,.9); }
+    .boost-key-hint kbd { padding: 5px 8px; border: 1px solid rgba(255,255,255,.8); border-radius: 6px; color: #fff; font: 800 9px "DM Sans", sans-serif; }
     .countdown { position: fixed; z-index: 6; inset: 0; display: none; place-items: center; background: transparent; color: var(--mint); font: 700 clamp(80px, 22vw, 200px) "Space Grotesk", sans-serif; text-shadow: 0 10px 50px #000; pointer-events: none; }
     .countdown.active { display: grid; animation: pop .35s both; }
     @keyframes pop { from { opacity: 0; transform: scale(1.5); } to { opacity: 1; transform: scale(1); } }
@@ -243,17 +244,16 @@
       .track-actions { flex-direction: column; align-items: stretch; }
       .track-actions .btn { width: 100%; }
       .track-actions .permission-note { text-align: center; }
-      .hud-top { top: 72px; left: 14px; gap: 14px; }
-      .hud-metric { min-width: 94px; padding-left: 8px; }
-      .hud-progress { width: 100px; }
+      .hud-top { top: 72px; left: 14px; }
+      .hud-speed { min-width: 94px; padding-left: 8px; }
       .hud-value { font-size: 23px; }
       .hud-label { font-size: 7px; }
       .hud-pause { top: 68px; right: 14px; width: 36px; height: 36px; }
       .hud-bottom { right: 12px; left: 12px; }
-      .boost { top: 120px; right: 14px; min-height: 34px; padding: 0 12px; font-size: 10px; }
+      .boost-key-hint { top: 120px; right: 14px; }
     }
     @media (pointer: coarse) {
-      .live-track-map { bottom: calc(max(20px, env(safe-area-inset-bottom)) + clamp(72px, 13vw, 106px) + 12px); }
+      .live-track-map { bottom: calc(max(20px, env(safe-area-inset-bottom)) + clamp(144px, 26vw, 212px) + 20px); }
     }
     @media (max-width: 380px) {
       .topbar { padding: 8px 10px; }
@@ -263,13 +263,12 @@
       .brand-sub { font-size: 8px; letter-spacing: .07em; }
       .top-coins { padding: 6px 9px; font-size: 10px; }
       .live-track-map { width: 112px; left: 10px; }
-      .hud-top { top: 66px; left: 10px; gap: 10px; }
-      .hud-metric { min-width: 82px; padding-left: 7px; }
-      .hud-progress { width: 88px; }
+      .hud-top { top: 66px; left: 10px; }
+      .hud-speed { min-width: 82px; padding-left: 7px; }
       .hud-value { font-size: 21px; }
       .hud-value small { font-size: 8px; }
       .hud-pause { top: 64px; right: 10px; width: 34px; height: 34px; }
-      .boost { top: 112px; right: 10px; min-height: 34px; padding: 0 9px; font-size: 9px; }
+      .boost-key-hint { top: 112px; right: 10px; gap: 6px; font-size: 9px; }
     }
     @media (max-height: 740px) and (min-width: 761px) {
       .screen { padding-top: 75px; padding-bottom: 18px; }
@@ -399,22 +398,20 @@
 
     <div class="race-hud" id="raceHud">
       <div class="hud-top">
-        <div class="hud-metric hud-progress">
-          <span class="hud-label">TRACK PROGRESS</span>
-          <strong class="hud-value" id="progressText">0%</strong>
-          <span class="hud-meter" aria-hidden="true"><i class="hud-meter-fill" id="progressFill"></i></span>
-        </div>
-        <div class="hud-metric hud-speed">
+        <div class="hud-speed">
           <span class="hud-label">SPEED</span>
-          <strong class="hud-value"><span id="speedText">0</span><small>KM/H</small></strong>
+          <strong class="hud-value"><span id="speedText">0</span><small>MPH</small></strong>
         </div>
       </div>
       <button class="hud-pause" id="pauseBtn" aria-label="Pause race"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg></button>
-      <button class="boost" id="boostBtn">✦ FLY BOOST · 25 COINS</button>
       <div class="hud-bottom" id="touchControls" hidden>
         <button class="pedal" id="brakeBtn">BRAKE<small>HOLD TO REVERSE</small></button>
-        <button class="pedal accelerate" id="accelerateBtn">ACCELERATE<small>HOLD TO GO</small></button>
+        <div class="accelerate-stack">
+          <button class="boost" id="boostBtn">✦ FLY BOOST<small>25 COINS</small></button>
+          <button class="pedal accelerate" id="accelerateBtn">ACCELERATE<small>HOLD TO GO</small></button>
+        </div>
       </div>
+      <div class="boost-key-hint" id="boostKeyHint" hidden><kbd>SPACE</kbd><span>FLY BOOST · 25 COINS</span></div>
     </div>
     <div class="countdown" id="countdown"></div>
 
@@ -1223,8 +1220,6 @@
         scene.add(remoteCar);
       }
       race.progress = 0; race.speed = 0; race.lateral = -1.7; race.flyTime = 0; race.flyY = 0; race.aiProgress = 0; race.curbContact = false; race.curbHits = 0; race.elapsed = 0; race.started = false;
-      $("progressText").textContent = "0%";
-      $("progressFill").style.width = "0%";
       $("speedText").textContent = "0";
       const start = getTrackPoint(0, race.lateral);
       race.position.copy(start.position);
@@ -1488,13 +1483,19 @@
     }
     $("raceHud").addEventListener("contextmenu", (event) => event.preventDefault());
     $("touchControls").hidden = !touchControlsEnabled;
+    $("boostBtn").hidden = !touchControlsEnabled;
+    $("boostKeyHint").hidden = touchControlsEnabled;
     if (touchControlsEnabled) {
       bindHoldButton("accelerateBtn", "accelerate");
       bindHoldButton("brakeBtn", "brake");
     }
     document.addEventListener("keydown", (event) => {
       if (!raceRunning || paused) return;
-      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(event.key)) event.preventDefault();
+      const activeElement = document.activeElement;
+      const spaceOnControl = activeElement instanceof HTMLElement && activeElement.matches("button, a[href], input, select, textarea, [contenteditable='true']") && activeElement.getClientRects().length > 0;
+      if (event.code === "Space" && spaceOnControl) return;
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(event.key) || event.code === "Space") event.preventDefault();
+      if (!touchControlsEnabled && event.code === "Space" && !event.repeat) activateBoost();
       if (event.key === "ArrowLeft" || event.key.toLowerCase() === "a") input.steer = -1;
       if (event.key === "ArrowRight" || event.key.toLowerCase() === "d") input.steer = 1;
       if (event.key === "ArrowUp" || event.key.toLowerCase() === "w") input.accelerate = true;
@@ -1580,12 +1581,13 @@
     }
     steeringSurface.addEventListener("pointerup", stopSwipeSteering);
     steeringSurface.addEventListener("pointercancel", stopSwipeSteering);
-    $("boostBtn").addEventListener("click", () => {
+    function activateBoost() {
       if (!raceRunning || paused || race.flyTime > 0) return;
-      if (state.coins < 25) return showToast("You need 25 Coins to use Fly Boost.");
+      if (state.coins < 25) { showToast("You need 25 Coins to use Fly Boost."); return; }
       state.coins -= 25; saveState(); race.flyTime = 3; race.speed = Math.min(race.speed + 14, maxSpeed());
       $("boostBtn").disabled = true;
-    });
+    }
+    $("boostBtn").addEventListener("click", activateBoost);
     $("pauseBtn").addEventListener("click", () => {
       paused = true; raceRunning = false; clearInterval(countdownTimer);
       $("pauseOverlay").classList.add("active"); $("countdown").classList.remove("active");
@@ -1667,10 +1669,7 @@
         }
         if (race.progress >= 1) finishRace(multiplayer ? true : race.progress >= race.aiProgress);
         else if (!multiplayer && race.aiProgress >= 1) finishRace(false);
-        const progressPercent = Math.min(100, Math.floor(race.progress * 100));
-        $("progressText").textContent = `${progressPercent}%`;
-        $("progressFill").style.width = `${progressPercent}%`;
-        $("speedText").textContent = Math.round(race.speed * 3.6).toString();
+        $("speedText").textContent = Math.round(race.speed * 2.23694).toString();
         $("boostBtn").disabled = state.coins < 25 || race.flyTime > 0;
         if (multiplayer && Math.floor(performance.now() / 100) !== Math.floor((performance.now() - dt * 1000) / 100)) {
           syncRoom({
