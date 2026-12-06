@@ -139,6 +139,54 @@
       text-align: center;
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
+    .race-rush-news {
+      outline: 0 solid rgba(255, 204, 0, 0.85);
+      animation: race-rush-pulse 2.4s ease-in-out infinite;
+    }
+    @keyframes race-rush-pulse {
+      0%, 100% { outline: 0 solid rgba(255, 204, 0, 0.85); outline-offset: 0; }
+      50% { outline: 6px solid rgba(255, 204, 0, 0.16); outline-offset: 3px; }
+    }
+    .race-rush-banner-link {
+      display: block;
+      margin: 0 16px 22px;
+      overflow: hidden;
+      border-radius: 14px;
+      background: #2e0249;
+      color: #fff;
+      text-align: left;
+      text-decoration: none;
+      box-shadow: 0 5px 14px rgba(46, 2, 73, 0.25);
+    }
+    .race-rush-banner-link img {
+      display: block;
+      width: 100%;
+      height: 130px;
+      object-fit: cover;
+      object-position: center 68%;
+      transition: transform 0.2s ease;
+    }
+    .race-rush-banner-link:hover img,
+    .race-rush-banner-link:focus-visible img {
+      transform: scale(1.04);
+    }
+    .race-rush-banner-cta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 16px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+    .race-rush-banner-cta span {
+      color: #ffcc00;
+      font-size: 1.4rem;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .race-rush-news { animation: none; }
+      .race-rush-banner-link img { transition: none; }
+    }
     .news-item:hover {
       transform: translateY(-6px);
       box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28);
@@ -195,12 +243,13 @@
       <!-- ===== END NEWS ITEM ===== -->
 
       <!-- ===== NEWS ITEM: copy everything between the two "NEWS ITEM" lines to add a new one ===== -->
-      <div class="news-item">
+      <div class="news-item race-rush-news">
         <div class="news-top"></div>
-        <h3>🎮 New Games Section!</h3>
-        <p>I’ve started making my own games! Come and play the ones I’ve built so far — more on the way soon.</p>
-        <a href="games.html" class="play-link" style="display:inline-block; margin-bottom:22px; background:#8a37d6; color:#fff; font-family:'Fredoka',sans-serif; text-decoration:none; padding:12px 26px; border-radius:30px; font-size:1.05rem;">
-          Play my games
+        <h3>🏎️ New Featured Game: Race Rush!</h3>
+        <p>Race, collect coins, and upgrade your car in my new 3D racing game.</p>
+        <a class="race-rush-banner-link" href="https://www.rafaytravelsworldwide.com/race-rush.html" aria-label="Play Race Rush">
+          <img src="./assets/images/coin-rally-race-rush.jpeg" alt="Race Rush cars ready to race">
+          <span class="race-rush-banner-cta">Play Race Rush <span aria-hidden="true">→</span></span>
         </a>
       </div>
       <!-- ===== END NEWS ITEM ===== -->
