@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#071311">
-  <title>Coin Rally — 3D Car Racing</title>
+  <meta name="theme-color" content="#11142c">
+  <title>Race Rush — Drive, Upgrade, Win</title>
   <link rel="icon" type="image/png" href="./favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,33 +12,48 @@
   <style>
     :root {
       color-scheme: dark;
-      --ink: #f5f8f6;
-      --muted: #9aada5;
-      --panel: rgba(10, 22, 19, .9);
-      --panel-border: rgba(206, 241, 220, .14);
-      --mint: #a7f36b;
-      --orange: #ff9a57;
-      --danger: #ff6b72;
+      --ink: #fff9eb;
+      --muted: #c1c5d3;
+      --panel: rgba(13, 16, 37, .92);
+      --panel-border: rgba(255, 205, 102, .25);
+      --mint: #ffd84c;
+      --orange: #ff704d;
+      --danger: #ff4d58;
     }
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
-    body { margin: 0; min-height: 100vh; background: #071311; color: var(--ink); font-family: "DM Sans", sans-serif; }
+    body { margin: 0; min-height: 100vh; background: #090b20; color: var(--ink); font-family: "DM Sans", sans-serif; }
     button, input { font: inherit; }
     button { color: inherit; }
-    .game-shell { position: relative; min-height: 100vh; overflow: hidden; background: radial-gradient(ellipse at 50% 20%, #193c30 0%, #0c211b 44%, #071311 100%); }
+    .game-shell { position: relative; min-height: 100vh; overflow: hidden; background: radial-gradient(ellipse at 50% 20%, #272956 0%, #11142c 48%, #080a1b 100%); }
     #world { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
-    .world-shade { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(4,13,11,.12), rgba(4,13,11,.3) 50%, rgba(4,13,11,.72)); }
+    .world-shade { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(5,7,23,.18), rgba(5,7,23,.3) 50%, rgba(5,7,23,.8)); }
+    body.landing-active #world { opacity: 0; }
+    body.landing-active .world-shade { opacity: .2; }
     .topbar { position: fixed; z-index: 4; left: 0; top: 0; display: flex; width: 100%; align-items: center; justify-content: space-between; padding: 18px clamp(16px, 4vw, 48px); pointer-events: none; }
+    body.landing-active .topbar { display: none; }
     .brand { display: flex; gap: 11px; align-items: center; text-decoration: none; color: var(--ink); pointer-events: auto; }
-    .brand-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; color: #122015; background: var(--mint); font-weight: 900; box-shadow: 0 0 28px rgba(167,243,107,.22); }
+    .brand-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; color: #21130b; background: linear-gradient(145deg, #ffe86c, #ff853d); font-weight: 900; box-shadow: 0 0 28px rgba(255,157,65,.4); }
     .brand-name { font: 700 15px "Space Grotesk", sans-serif; letter-spacing: .12em; }
     .brand-sub { margin-top: 2px; color: var(--muted); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; }
-    .top-coins { padding: 10px 15px; border: 1px solid var(--panel-border); border-radius: 99px; background: rgba(9,22,18,.75); font-size: 13px; font-weight: 700; pointer-events: auto; }
-    .top-coins span { color: var(--mint); }
+    .top-coins { padding: 10px 15px; border: 1px solid var(--panel-border); border-radius: 99px; background: rgba(11,13,34,.84); font-size: 13px; font-weight: 700; pointer-events: auto; }
+    .top-coins span { color: #ffdf57; }
     .screen { position: relative; z-index: 2; display: none; min-height: 100vh; padding: 98px clamp(16px, 5vw, 64px) 36px; }
     .screen.active { display: flex; align-items: center; justify-content: center; }
+    #splashScreen { padding: 24px; background: radial-gradient(ellipse at 50% 24%, #3b315f 0%, #171a39 48%, #090b20 100%); }
+    body.splash-active .topbar { display: none; }
+    .splash-content { width: min(760px, 100%); text-align: center; }
+    .splash-art { width: min(720px, 100%); aspect-ratio: 16 / 9; margin: 0 auto 24px; overflow: hidden; border: 1px solid rgba(255,215,78,.4); border-radius: 20px; box-shadow: 0 15px 65px rgba(0,0,0,.4), 0 0 42px rgba(255,122,66,.16); }
+    .splash-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .splash-loading { display: flex; align-items: center; justify-content: center; gap: 10px; color: #fff0c8; font: 700 13px "Space Grotesk", sans-serif; letter-spacing: .16em; text-transform: uppercase; }
+    .splash-loading::before { width: 8px; height: 8px; border-radius: 50%; background: #ff7651; box-shadow: 0 0 16px #ff7651; content: ""; animation: loadingPulse .9s ease-in-out infinite alternate; }
+    .splash-progress { width: min(190px, 50vw); height: 4px; margin: 14px auto 0; overflow: hidden; border-radius: 9px; background: rgba(255,255,255,.15); }
+    .splash-progress::after { display: block; width: 42%; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#ffe960,#ff704d); content: ""; animation: loadingSlide 1.15s ease-in-out infinite; }
+    @keyframes loadingPulse { to { opacity: .35; transform: scale(.7); } }
+    @keyframes loadingSlide { from { transform: translateX(-105%); } to { transform: translateX(245%); } }
+    #raceScreen { pointer-events: none; }
     .screen-inner { width: min(1050px, 100%); margin: auto; }
-    .eyebrow { color: var(--mint); font-size: 11px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }
+    .eyebrow { color: #ffd84c; font-size: 11px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }
     h1, h2, h3, p { margin-top: 0; }
     h1, h2, h3 { font-family: "Space Grotesk", sans-serif; }
     h1 { margin-bottom: 12px; font-size: clamp(42px, 8vw, 88px); line-height: .96; letter-spacing: -.07em; }
@@ -47,30 +62,43 @@
     .muted { color: var(--muted); line-height: 1.6; }
     .hero { width: min(760px, 100%); margin: 0 auto; text-align: center; }
     .hero p { max-width: 520px; margin: 0 auto 28px; color: #bac9c1; line-height: 1.7; }
-    .hero h1 span { color: var(--mint); }
+    .hero h1 span { color: #ff6b48; }
     .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
-    .btn { display: inline-flex; min-height: 46px; align-items: center; justify-content: center; gap: 8px; padding: 0 18px; border: 1px solid transparent; border-radius: 13px; background: var(--mint); color: #112016; font-weight: 800; text-decoration: none; cursor: pointer; transition: transform .18s, filter .18s, border-color .18s; }
+    .btn { display: inline-flex; min-height: 46px; align-items: center; justify-content: center; gap: 8px; padding: 0 18px; border: 1px solid transparent; border-radius: 13px; background: linear-gradient(135deg, #ffe960, #ff9c40 72%, #ff634b); color: #21130b; font-weight: 900; text-decoration: none; cursor: pointer; transition: transform .18s, filter .18s, border-color .18s; }
     .btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.08); }
     .btn:disabled { opacity: .42; cursor: not-allowed; }
-    .btn.secondary { border-color: var(--panel-border); background: rgba(13,30,24,.82); color: var(--ink); }
+    .btn.secondary { border-color: var(--panel-border); background: rgba(18,21,48,.9); color: var(--ink); }
     .btn.ghost { border-color: rgba(245,248,246,.2); background: transparent; color: var(--ink); }
     .btn.small { min-height: 37px; padding: 0 12px; border-radius: 10px; font-size: 12px; }
     .btn.danger { background: var(--danger); color: #260c10; }
-    .coin-pill { display: inline-flex; gap: 7px; align-items: center; padding: 8px 13px; border: 1px solid rgba(167,243,107,.24); border-radius: 50px; color: var(--mint); background: rgba(167,243,107,.08); font-weight: 800; }
-    .glass { border: 1px solid var(--panel-border); border-radius: 22px; background: var(--panel); box-shadow: 0 24px 80px rgba(0,0,0,.24); backdrop-filter: blur(18px); }
+    .coin-pill { display: inline-flex; gap: 7px; align-items: center; padding: 8px 13px; border: 1px solid rgba(255,216,76,.32); border-radius: 50px; color: #ffe365; background: rgba(255,180,50,.09); font-weight: 800; }
+    .glass { border: 1px solid var(--panel-border); border-radius: 22px; background: var(--panel); box-shadow: 0 24px 80px rgba(0,0,0,.34); backdrop-filter: blur(18px); }
     .menu-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, .7fr); gap: clamp(24px, 7vw, 90px); align-items: center; }
+    #menuScreen { isolation: isolate; overflow: hidden; }
+    .landing-art { position: absolute; z-index: -2; inset: 0; overflow: hidden; }
+    .landing-art img { width: 100%; height: 100%; object-fit: cover; object-position: center 45%; }
+    .landing-art::after { position: absolute; inset: 0; content: ""; background: linear-gradient(90deg, rgba(8,10,26,.17), rgba(8,10,26,.03) 58%, rgba(8,10,26,.14)), linear-gradient(0deg, #0b0d20 0%, rgba(11,13,32,.08) 57%, rgba(11,13,32,.03)); }
+    .landing-label { display: inline-flex; gap: 8px; align-items: center; margin-bottom: 12px; padding: 8px 12px; border: 1px solid rgba(255,220,89,.38); border-radius: 50px; background: rgba(13,15,37,.74); color: #ffe875; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    .landing-headline { max-width: 580px; color: #fff; font-size: clamp(48px, 8vw, 91px); line-height: .91; text-shadow: 0 5px 25px rgba(0,0,0,.52); }
+    .landing-headline span { color: #ff604c; }
+    .landing-copy { max-width: 440px; margin-bottom: 0; padding: 10px 12px; border-radius: 12px; background: rgba(7,9,26,.58); color: #fff7e6 !important; text-shadow: 0 2px 6px rgba(0,0,0,.8); }
     .menu-copy h1 { max-width: 600px; }
     .menu-copy p { max-width: 480px; color: #bac9c1; line-height: 1.7; }
     .menu-card { padding: 23px; }
     .menu-card .btn { width: 100%; margin-top: 10px; }
     .menu-card .coin-pill { margin-bottom: 14px; }
+    .menu-card { border-color: rgba(255,212,83,.38); background: rgba(11,13,34,.91); }
+    .menu-card .btn { min-height: 52px; border-radius: 14px; }
     .menu-card .trophy-link { display: flex; justify-content: space-between; align-items: center; margin: 4px 0 15px; padding: 12px 0 16px; border-bottom: 1px solid var(--panel-border); color: var(--ink); text-decoration: none; font-weight: 700; }
     .badge { display: inline-grid; min-width: 22px; height: 22px; padding: 0 6px; place-items: center; border-radius: 99px; background: var(--orange); color: #28170d; font-size: 11px; }
     .panel { padding: clamp(20px, 3vw, 32px); }
     .panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; margin-bottom: 20px; }
     .panel-head p { margin-bottom: 0; }
     .split { display: grid; grid-template-columns: minmax(250px, .8fr) minmax(0, 1.2fr); gap: 18px; align-items: stretch; }
-    .car-card { position: relative; display: flex; min-height: 300px; flex-direction: column; justify-content: space-between; overflow: hidden; padding: 19px; border: 1px solid var(--panel-border); border-radius: 18px; background: radial-gradient(ellipse at 55% 60%, rgba(167,243,107,.16), transparent 55%), rgba(4,14,11,.45); }
+    .car-card { position: relative; display: flex; min-height: 300px; flex-direction: column; justify-content: space-between; overflow: hidden; padding: 19px; border: 1px solid var(--panel-border); border-radius: 18px; background: radial-gradient(ellipse at 55% 60%, rgba(255,131,75,.22), transparent 55%), rgba(9,12,30,.7); }
+    .car-photo { position: absolute; inset: 0; background-image: linear-gradient(0deg, rgba(8,10,25,.95), rgba(8,10,25,.08) 70%), url("./assets/images/coin-rally-race-rush.jpeg"); background-repeat: no-repeat; background-size: 400% auto; background-position-y: 71%; opacity: .92; transition: background-position .25s ease; }
+    .car-card > :not(.car-photo) { z-index: 1; }
+    .garage-view .car-photo { opacity: .88; }
     .car-controls { display: flex; justify-content: space-between; gap: 8px; }
     .icon-btn { width: 42px; height: 42px; border: 1px solid var(--panel-border); border-radius: 13px; background: rgba(10,22,19,.78); cursor: pointer; font-size: 20px; }
     .car-label { position: relative; z-index: 1; }
@@ -100,7 +128,7 @@
     .custom-section h3 { font-size: 15px; }
     .track-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
     .track-card { padding: 12px; border: 1px solid var(--panel-border); border-radius: 16px; background: rgba(4,14,11,.48); cursor: pointer; text-align: left; }
-    .track-card.selected { border-color: var(--mint); box-shadow: 0 0 0 1px var(--mint), 0 0 30px rgba(167,243,107,.1); }
+    .track-card.selected { border-color: var(--mint); box-shadow: 0 0 0 1px var(--mint), 0 0 30px rgba(255,216,76,.14); }
     .track-card strong { display: block; margin: 11px 2px 4px; font: 700 15px "Space Grotesk", sans-serif; }
     .track-card span { display: block; margin: 0 2px 4px; color: var(--muted); font-size: 11px; line-height: 1.45; }
     .track-map { width: 100%; height: 110px; border-radius: 10px; background: #162a21; }
@@ -125,8 +153,13 @@
     .hud-bottom { position: absolute; right: 20px; bottom: max(20px, env(safe-area-inset-bottom)); left: 20px; display: flex; justify-content: space-between; align-items: end; gap: 10px; }
     .pedal { width: clamp(84px, 16vw, 134px); height: clamp(72px, 13vw, 106px); border: 1px solid rgba(255,255,255,.2); border-radius: 22px; background: rgba(10,24,19,.85); pointer-events: auto; cursor: pointer; touch-action: none; font-weight: 800; }
     .pedal small { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; }
-    .pedal.accelerate { border-color: rgba(167,243,107,.5); background: rgba(45,76,39,.86); }
+    .pedal.accelerate { border-color: rgba(255,216,76,.62); background: rgba(91,48,38,.88); }
     .boost { min-height: 49px; align-self: center; padding: 0 15px; border: 1px solid rgba(255,154,87,.55); border-radius: 14px; background: rgba(87,48,25,.86); color: #ffd1ae; pointer-events: auto; cursor: pointer; font-size: 12px; font-weight: 800; }
+    .tilt-steering { position: absolute; bottom: 135px; left: 50%; min-width: 190px; transform: translateX(-50%); border-color: rgba(255,220,89,.56); background: rgba(15,17,42,.9); color: #fff1a5; pointer-events: auto; }
+    .tilt-steering.enabled { border-color: #9dff83; color: #c7ffb5; }
+    .steering-readout { position: absolute; bottom: 190px; left: 50%; width: 116px; padding: 7px 10px; transform: translateX(-50%); border: 1px solid var(--panel-border); border-radius: 10px; background: rgba(8,10,29,.75); color: #fff; font-size: 10px; text-align: center; pointer-events: none; }
+    .steering-meter { height: 4px; margin-top: 6px; border-radius: 4px; background: linear-gradient(90deg,#ff6d55 0 50%,#ffd84c 50% 100%); }
+    .steering-meter i { display: block; width: 8px; height: 8px; margin-top: -2px; margin-left: calc(50% - 4px); border: 1px solid #fff; border-radius: 50%; background: #fff; transition: margin-left .07s linear; }
     .boost:disabled { opacity: .45; }
     .countdown { position: fixed; z-index: 6; inset: 0; display: none; place-items: center; background: rgba(2,9,7,.16); color: var(--mint); font: 700 clamp(80px, 22vw, 200px) "Space Grotesk", sans-serif; text-shadow: 0 10px 50px #000; pointer-events: none; }
     .countdown.active { display: grid; animation: pop .75s both; }
@@ -140,12 +173,22 @@
     @keyframes fall { to { transform: translateY(110vh) rotate(760deg); opacity: .2; } }
     .permission-note { color: var(--muted); font-size: 11px; }
     .error-note { min-height: 18px; color: #ffb0a7; font-size: 12px; }
-    .splash-mark { width: 66px; height: 66px; display: grid; place-items: center; margin: 0 auto 20px; border-radius: 21px; background: var(--mint); color: #122015; font: 800 29px "Space Grotesk", sans-serif; animation: glow 1.2s ease-in-out infinite alternate; }
-    @keyframes glow { to { box-shadow: 0 0 55px rgba(167,243,107,.65); transform: scale(1.04); } }
+    .splash-mark { width: 66px; height: 66px; display: grid; place-items: center; margin: 0 auto 20px; border-radius: 21px; background: linear-gradient(145deg,#ffe86c,#ff704d); color: #21130b; font: 800 29px "Space Grotesk", sans-serif; animation: glow 1.2s ease-in-out infinite alternate; }
+    @keyframes glow { to { box-shadow: 0 0 55px rgba(255,125,72,.72); transform: scale(1.04); } }
     @media (max-width: 760px) {
       .screen { padding-top: 88px; padding-bottom: 20px; }
+      #splashScreen { padding: 20px; }
+      .splash-art { margin-bottom: 20px; border-radius: 15px; }
       .menu-layout, .split, .garage-grid { grid-template-columns: 1fr; }
       .menu-layout { gap: 20px; }
+      #menuScreen { min-height: 100svh; align-items: flex-end; padding: 28svh 15px 20px; }
+      .landing-art { height: auto; aspect-ratio: 16 / 9; bottom: auto; }
+      .landing-art img { height: 100%; object-fit: cover; object-position: center 43%; }
+      .landing-art::after { background: linear-gradient(0deg,#0b0d20 0%,rgba(11,13,32,.01) 46%,rgba(11,13,32,.02)); }
+      .menu-layout { gap: 8px; align-items: end; }
+      .menu-copy { display: none; }
+      .menu-card { padding: 16px 18px; }
+      .menu-card .trophy-link { margin-bottom: 10px; padding: 8px 0 12px; }
       .menu-copy h1 { font-size: clamp(44px, 15vw, 70px); }
       .menu-card { padding: 18px; }
       .car-card { min-height: 230px; }
@@ -161,6 +204,8 @@
       .hud-pause { top: 73px; right: 12px; }
       .hud-bottom { right: 12px; left: 12px; }
       .boost { padding: 0 10px; }
+      .tilt-steering { bottom: 128px; }
+      .steering-readout { bottom: 177px; }
     }
     @media (max-height: 740px) and (min-width: 761px) {
       .screen { padding-top: 75px; padding-bottom: 18px; }
@@ -170,39 +215,39 @@
     }
   </style>
 </head>
-<body>
+<body class="splash-active">
   <main class="game-shell">
     <canvas id="world" aria-label="3D racing game scene"></canvas>
     <div class="world-shade"></div>
     <header class="topbar">
       <a class="brand" href="games.html" aria-label="Coin Rally games menu">
         <span class="brand-mark">CR</span>
-        <span><span class="brand-name">COIN RALLY</span><span class="brand-sub">3D street circuit</span></span>
+        <span><span class="brand-name">RACE RUSH</span><span class="brand-sub">Drive · Upgrade · Win</span></span>
       </a>
       <div class="top-coins">🟡 <span id="topCoins">0</span> Coins</div>
     </header>
 
     <section class="screen active" id="splashScreen">
-      <div class="hero">
-        <div class="splash-mark">CR</div>
-        <div class="eyebrow">A little friendly competition</div>
-        <h1 style="font-size:clamp(35px,8vw,70px)">COIN <span>RALLY</span></h1>
-        <p>Loading your garage…</p>
+      <div class="splash-content">
+        <div class="splash-art"><img src="./assets/images/coin-rally-race-rush.jpeg" alt="Race Rush: Drive, Upgrade, Win"></div>
+        <div class="splash-loading">Loading the starting grid</div>
+        <div class="splash-progress" aria-hidden="true"></div>
       </div>
     </section>
 
     <section class="screen" id="menuScreen">
+      <div class="landing-art" aria-hidden="true"><img src="./assets/images/coin-rally-race-rush.jpeg" alt=""></div>
       <div class="screen-inner menu-layout">
         <div class="menu-copy">
-          <div class="eyebrow">Your next lap starts here</div>
-          <h1>BUILD IT.<br><span>RACE IT.</span></h1>
-          <p>Pick your ride, make it yours, then chase the chequered flag. Every race earns Coins and trophies.</p>
+          <div class="landing-label">🏁 Your next lap starts here</div>
+          <h1 class="landing-headline">RACE <span>RUSH</span></h1>
+          <p class="landing-copy">Drive. Upgrade. Win. Pick your ride, customize it, and race your way to the podium.</p>
         </div>
         <div class="glass menu-card">
           <div class="coin-pill">🟡 <span id="menuCoins">0</span> Coins</div>
           <a class="trophy-link" href="#" id="openTrophies">🏆 Trophy Room <span class="badge" id="trophyBadge">0</span></a>
-          <button class="btn" id="onePlayerBtn">🏁 &nbsp;1 Player</button>
-          <button class="btn secondary" id="twoPlayerBtn">👥 &nbsp;2 Players</button>
+          <button class="btn" id="onePlayerBtn">🏁 &nbsp;Play Now · 1 Player</button>
+          <button class="btn secondary" id="twoPlayerBtn">👥 &nbsp;Race with a Friend</button>
           <a class="muted" href="games.html" style="display:block;margin-top:15px;text-align:center;text-decoration:none;font-size:12px">← Back to all games</a>
         </div>
       </div>
@@ -224,6 +269,7 @@
         <div class="panel-head"><div><div class="eyebrow">Step 1 · The showroom</div><h2>Choose your ride</h2></div><div class="coin-pill">🟡 <span id="showroomCoins">0</span> Coins</div></div>
         <div class="split">
           <div class="car-card">
+            <div class="car-photo" id="showroomPhoto" aria-hidden="true"></div>
             <div class="car-controls"><button class="icon-btn" id="previousCar" aria-label="Previous car">‹</button><button class="icon-btn" id="nextCar" aria-label="Next car">›</button></div>
             <div class="car-label"><div class="eyebrow" id="carClass">COMPACT HATCHBACK</div><strong id="carName">Suzuki Mehran</strong><span id="carDescription">A little box with a lot of heart.</span></div>
           </div>
@@ -242,7 +288,7 @@
       <div class="screen-inner">
         <div class="panel-head"><div><div class="eyebrow">Step 2 · Your garage</div><h2>Make it yours</h2></div><div class="coin-pill">🟡 <span id="garageCoins">0</span> Coins</div></div>
         <div class="garage-grid">
-          <div class="car-card garage-view"><div class="car-label"><div class="eyebrow">DRAG TO ROTATE</div><strong id="garageCarName">Suzuki Mehran</strong><span>Every detail carries into your race.</span></div></div>
+          <div class="car-card garage-view"><div class="car-photo" id="garagePhoto" aria-hidden="true"></div><div class="car-label"><div class="eyebrow">DRAG TO ROTATE</div><strong id="garageCarName">Suzuki Mehran</strong><span>Every detail carries into your race.</span></div></div>
           <div class="custom-panel">
             <div class="glass custom-section"><h3>Paint color · Free</h3><div class="toolbar" id="paintSwatches"></div></div>
             <div class="glass custom-section"><h3>Racing stickers · 50 Coins each</h3><div class="option-grid" id="stickerOptions"></div></div>
@@ -285,7 +331,8 @@
         <button class="boost" id="boostBtn">✦ FLY BOOST · 25 COINS</button>
         <button class="pedal accelerate" id="accelerateBtn">ACCELERATE<small>HOLD TO GO</small></button>
       </div>
-      <button class="btn small ghost" id="tiltBtn" style="position:absolute;left:50%;bottom:135px;transform:translateX(-50%);pointer-events:auto">Enable tilt steering</button>
+      <div class="steering-readout" id="steeringReadout">STEERING CENTER<div class="steering-meter"><i id="steeringMarker"></i></div></div>
+      <button class="btn small tilt-steering" id="tiltBtn" aria-pressed="false">Enable tilt steering</button>
     </div>
     <div class="countdown" id="countdown"></div>
 
@@ -364,8 +411,10 @@
     let lastFrame = 0;
     let toastTimer = null;
     let dragState = null;
-    const input = { accelerate: false, brake: false, steer: 0, tilt: 0 };
-    const race = { progress: 0, speed: 0, lateral: 0, flyTime: 0, flyY: 0, aiProgress: 0, started: false };
+    const input = { accelerate: false, brake: false, steer: 0, tilt: 0, tiltEnabled: false };
+    const race = { progress: 0, speed: 0, lateral: 0, steer: 0, flyTime: 0, flyY: 0, aiProgress: 0, started: false };
+    let tiltCenter = null;
+    let tiltListenerAttached = false;
 
     function loadState() {
       try {
@@ -413,6 +462,8 @@
     }
     function setScreen(screenId) {
       activeScreen = screenId;
+      document.body.classList.toggle("landing-active", screenId === "menuScreen");
+      document.body.classList.toggle("splash-active", screenId === "splashScreen");
       document.querySelectorAll(".screen").forEach((el) => el.classList.toggle("active", el.id === screenId));
       $("raceHud").classList.remove("active");
       updateBalances();
@@ -431,8 +482,8 @@
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color("#0b1b16");
-    scene.fog = new THREE.Fog("#0b1b16", 65, 260);
+    scene.background = new THREE.Color("#11142c");
+    scene.fog = new THREE.Fog("#11142c", 65, 260);
     const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, .1, 1000);
     camera.position.set(6, 6, 10);
     scene.add(new THREE.HemisphereLight("#d9f7e3", "#283329", 2.1));
@@ -444,7 +495,7 @@
     const fillLight = new THREE.PointLight("#78e9b5", 70, 38);
     fillLight.position.set(7, 5, -4);
     scene.add(fillLight);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), new THREE.MeshStandardMaterial({ color: "#18251d", roughness: 1 }));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), new THREE.MeshStandardMaterial({ color: "#1a1c34", roughness: 1 }));
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -.13;
     floor.receiveShadow = true;
@@ -640,6 +691,11 @@
     function createPreview(index, garage = false) {
       if (previewGroup) clearGroup(previewGroup);
       previewGroup = buildCar(index);
+      const photoPosition = ["100%", "0%", "66.6667%", "33.3333%", "66.6667%"][index];
+      ["showroomPhoto", "garagePhoto"].forEach((id) => {
+        const photo = $(id);
+        photo.style.backgroundPositionX = photoPosition;
+      });
       previewGroup.rotation.y = -.55;
       scene.add(previewGroup);
       previewGroup.position.set(0, 0, 0);
@@ -753,7 +809,7 @@
       ctx.lineCap = "round"; ctx.lineJoin = "round";
       ctx.strokeStyle = "#555d56"; ctx.lineWidth = 19; ctx.beginPath(); coords.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
       ctx.strokeStyle = "#d8d0a6"; ctx.lineWidth = 1.5; ctx.setLineDash([6, 6]); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = "#a7f36b"; ctx.beginPath(); ctx.arc(coords[0][0], coords[0][1], 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffd84c"; ctx.beginPath(); ctx.arc(coords[0][0], coords[0][1], 4, 0, Math.PI * 2); ctx.fill();
     }
     function getTrackPoint(progress, lateral = 0, height = .45) {
       const t = THREE.MathUtils.clamp(progress, 0, .99999);
@@ -786,7 +842,7 @@
       const raw = tracks[index].points.map(([x, z]) => new THREE.Vector3(x, 0, z));
       trackCurve = new THREE.CatmullRomCurve3(raw, false, "catmullrom", .3);
       trackLength = trackCurve.getLength();
-      const groundColor = ["#203827", "#463522", "#1a3842"][index];
+      const groundColor = ["#252842", "#392c3c", "#1d344c"][index];
       const field = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), new THREE.MeshStandardMaterial({ color: groundColor, roughness: 1 }));
       field.rotation.x = -Math.PI / 2; field.position.y = -.22; field.receiveShadow = true; raceSceneGroup.add(field);
       raceSceneGroup.add(createRibbon([], 12, new THREE.MeshStandardMaterial({ color: "#6d756e", roughness: .95 }), -.05));
@@ -829,7 +885,7 @@
         const tree = new THREE.Group();
         const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.13, .2, 1.2, 6), makeMaterial(index === 1 ? "#725139" : "#56483a"));
         trunk.position.y = .5; tree.add(trunk);
-        const crown = new THREE.Mesh(new THREE.ConeGeometry(index === 1 ? .2 : .8, index === 1 ? .3 : 2, 7), makeMaterial(index === 1 ? "#b9773d" : "#315a3b"));
+        const crown = new THREE.Mesh(new THREE.ConeGeometry(index === 1 ? .2 : .8, index === 1 ? .3 : 2, 7), makeMaterial(index === 1 ? "#ce704c" : "#384567"));
         crown.position.y = 1.7; tree.add(crown);
         const tangent = trackCurve.getTangentAt(i / 36), normal = new THREE.Vector3(-tangent.z, 0, tangent.x);
         tree.position.set(at.x + normal.x * (12 + (i % 3) * 2), 0, at.z + normal.z * (12 + (i % 3) * 2)); raceSceneGroup.add(tree);
@@ -839,7 +895,7 @@
     function placeCarAt(carGroup, progress, lateral, flyY = 0, dt = 0) {
       const at = getTrackPoint(progress, lateral, .44 + flyY);
       carGroup.position.copy(at.position);
-      carGroup.rotation.y = Math.atan2(at.tangent.x, at.tangent.z);
+      carGroup.rotation.y = Math.atan2(at.tangent.x, at.tangent.z) - (carGroup === raceGroup ? race.steer * .22 : 0);
       carGroup.userData.wheels?.forEach((wheel) => { wheel.rotation.x += race.speed / .45 * dt; });
     }
     function beginRace(restart = false) {
@@ -908,7 +964,7 @@
       if (multiplayer) syncRoom({ status: "finished", winner: won ? playerId : "opponent" });
     }
     function confetti() {
-      const colors = ["#a7f36b", "#ff9a57", "#7edcff", "#ffd75c", "#fb75a6"];
+      const colors = ["#ffd84c", "#ff704d", "#7edcff", "#f35b74", "#c39aff"];
       for (let i = 0; i < 75; i++) {
         const piece = document.createElement("i"); piece.className = "confetti";
         piece.style.left = `${Math.random() * 100}vw`; piece.style.background = colors[i % colors.length];
@@ -1092,13 +1148,54 @@
     });
     $("tiltBtn").addEventListener("click", async () => {
       try {
+        if (typeof DeviceOrientationEvent === "undefined") throw new Error("Tilt sensors aren't available in this browser. Use the arrow keys to steer.");
         if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
           const permission = await DeviceOrientationEvent.requestPermission();
           if (permission !== "granted") throw new Error("Motion permission was not granted.");
         }
-        window.addEventListener("deviceorientation", (event) => { input.tilt = THREE.MathUtils.clamp((Number(event.gamma) || 0) / 28, -1, 1); });
-        $("tiltBtn").textContent = "Tilt steering enabled";
-        showToast("Tilt steering enabled. Turn your device to steer.");
+        if (!tiltListenerAttached) {
+          window.addEventListener("deviceorientation", (event) => {
+            const gamma = typeof event.gamma === "number" && Number.isFinite(event.gamma) ? event.gamma : NaN;
+            const beta = typeof event.beta === "number" && Number.isFinite(event.beta) ? event.beta : NaN;
+            if (!Number.isFinite(gamma) && !Number.isFinite(beta)) return;
+            const angle = Number(screen.orientation?.angle ?? window.orientation ?? 0);
+            let lateralTilt = Number.isFinite(gamma) ? gamma : 0;
+            if (angle === 90) lateralTilt = Number.isFinite(beta) ? beta : 0;
+            else if (angle === 270 || angle === -90) lateralTilt = Number.isFinite(beta) ? -beta : 0;
+            else if (angle === 180 || angle === -180) lateralTilt = -lateralTilt;
+            if (tiltCenter === null) {
+              tiltCenter = lateralTilt;
+              $("tiltBtn").textContent = "Tilt steering on · tilt to steer";
+              $("tiltBtn").classList.add("enabled");
+              showToast("Tilt steering enabled. Tilt left or right to steer.");
+            }
+            const delta = lateralTilt - tiltCenter;
+            const deadZone = 2.2;
+            const activeTilt = Math.abs(delta) <= deadZone ? 0 : Math.sign(delta) * (Math.abs(delta) - deadZone);
+            input.tilt = THREE.MathUtils.clamp(activeTilt / 19, -1, 1);
+          });
+          tiltListenerAttached = true;
+        }
+        tiltCenter = null;
+        input.tilt = 0;
+        input.tiltEnabled = true;
+        $("tiltBtn").setAttribute("aria-pressed", "true");
+        $("tiltBtn").textContent = "Hold level · calibrating";
+        const orientationTimeout = setTimeout(() => {
+          if (tiltCenter !== null || !input.tiltEnabled) return;
+          input.tiltEnabled = false;
+          $("tiltBtn").setAttribute("aria-pressed", "false");
+          $("tiltBtn").classList.remove("enabled");
+          $("tiltBtn").textContent = "Enable tilt steering";
+          showToast("No tilt sensor was detected. Use the arrow keys to steer.");
+        }, 1800);
+        window.addEventListener("deviceorientation", function calibrationCheck(event) {
+          if ((typeof event.gamma === "number" && Number.isFinite(event.gamma)) ||
+              (typeof event.beta === "number" && Number.isFinite(event.beta))) {
+            clearTimeout(orientationTimeout);
+            window.removeEventListener("deviceorientation", calibrationCheck);
+          }
+        }, { once: true });
       } catch (error) { showToast(error.message || "Tilt steering is not available on this device."); }
     });
     $("boostBtn").addEventListener("click", () => {
@@ -1140,9 +1237,9 @@
         race.speed -= braking * 23 * dt;
         if (!throttle && !braking) race.speed -= 5 * dt;
         race.speed = THREE.MathUtils.clamp(race.speed, 0, max);
-        const steer = input.steer || input.tilt;
-        race.lateral += steer * (2 + race.speed * .19) * dt;
-        race.lateral *= Math.max(0, 1 - dt * 1.8);
+        const steerInput = input.tiltEnabled ? input.tilt : input.steer;
+        race.steer += (steerInput - race.steer) * Math.min(1, dt * 8);
+        race.lateral += race.steer * (1.4 + race.speed * .13) * dt;
         race.lateral = THREE.MathUtils.clamp(race.lateral, -4.5, 4.5);
         race.progress += race.speed * dt / trackLength;
         if (race.flyTime > 0) {
@@ -1160,6 +1257,9 @@
         else if (!multiplayer && race.aiProgress >= 1) finishRace(false);
         $("progressText").textContent = `${Math.min(100, Math.floor(race.progress * 100))}%`;
         $("speedText").textContent = Math.round(race.speed * 3.6).toString();
+        $("steeringReadout").firstChild.textContent = input.tiltEnabled ? "TILT STEERING" : "KEYBOARD STEERING";
+        $("steeringReadout").dataset.steer = race.steer.toFixed(2);
+        $("steeringMarker").style.marginLeft = `calc(${50 + race.steer * 45}% - 4px)`;
         $("boostBtn").disabled = state.coins < 25 || race.flyTime > 0;
         if (multiplayer && Math.floor(performance.now() / 100) !== Math.floor((performance.now() - dt * 1000) / 100)) {
           const at = getTrackPoint(race.progress, race.lateral, .44 + race.flyY);
@@ -1176,10 +1276,11 @@
       placeCarAt(raceGroup, Math.min(race.progress, .999), race.lateral, race.flyY, wheelDelta);
       if (!multiplayer && remoteCar) placeCarAt(remoteCar, Math.min(race.aiProgress, .999), 1.7, 0, wheelDelta);
       const playerAt = getTrackPoint(Math.min(race.progress, .999), race.lateral, .44 + race.flyY);
-      const behind = playerAt.position.clone().addScaledVector(playerAt.tangent, -10);
+      const trackCenter = getTrackPoint(Math.min(race.progress, .999), 0, .44 + race.flyY);
+      const behind = trackCenter.position.clone().addScaledVector(trackCenter.tangent, -10);
       const targetCamera = new THREE.Vector3(behind.x, 7 + race.flyY * .38, behind.z);
       camera.position.lerp(targetCamera, 1 - Math.exp(-dt * 3));
-      const lookAt = playerAt.position.clone().addScaledVector(playerAt.tangent, 8);
+      const lookAt = trackCenter.position.clone().addScaledVector(trackCenter.tangent, 8);
       camera.lookAt(lookAt.x, lookAt.y + 1, lookAt.z);
     }
     function animate(now = 0) {
