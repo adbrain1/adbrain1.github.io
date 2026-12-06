@@ -154,7 +154,8 @@
     .hud-chip span { color: var(--mint); }
     .hud-pause { position: absolute; top: 80px; right: 20px; width: 44px; height: 44px; border: 1px solid var(--panel-border); border-radius: 13px; background: rgba(7,18,14,.88); pointer-events: auto; cursor: pointer; font-size: 18px; }
     .hud-bottom { position: absolute; right: 20px; bottom: max(20px, env(safe-area-inset-bottom)); left: 20px; display: flex; justify-content: space-between; align-items: end; gap: 10px; }
-    .pedal { width: clamp(84px, 16vw, 134px); height: clamp(72px, 13vw, 106px); border: 1px solid rgba(255,255,255,.2); border-radius: 22px; background: rgba(10,24,19,.85); pointer-events: auto; cursor: pointer; touch-action: none; font-weight: 800; }
+    .race-hud, .race-hud * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    .pedal { width: clamp(84px, 16vw, 134px); height: clamp(72px, 13vw, 106px); border: 1px solid rgba(255,255,255,.2); border-radius: 22px; background: rgba(10,24,19,.85); pointer-events: auto; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; font-weight: 800; }
     .pedal small { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; }
     .pedal.accelerate { border-color: rgba(255,216,76,.62); background: rgba(91,48,38,.88); }
     .boost { position: absolute; top: 136px; right: 20px; min-height: 44px; padding: 0 15px; border: 1px solid rgba(255,154,87,.55); border-radius: 14px; background: rgba(87,48,25,.86); color: #ffd1ae; pointer-events: auto; cursor: pointer; font-size: 12px; font-weight: 800; }
@@ -1172,6 +1173,7 @@
       button.addEventListener("lostpointercapture", up);
       window.addEventListener("blur", up);
     }
+    $("raceHud").addEventListener("contextmenu", (event) => event.preventDefault());
     $("touchControls").hidden = !touchControlsEnabled;
     if (touchControlsEnabled) {
       bindHoldButton("accelerateBtn", "accelerate");
