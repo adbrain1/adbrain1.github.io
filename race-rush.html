@@ -323,7 +323,7 @@
       <div class="hud-top"><div class="hud-chip">LAP <span id="progressText">0%</span></div><div class="hud-chip">SPEED <span id="speedText">0</span> km/h</div></div>
       <button class="hud-pause" id="pauseBtn" aria-label="Pause race">Ⅱ</button>
       <button class="boost" id="boostBtn">✦ FLY BOOST · 25 COINS</button>
-      <div class="hud-bottom">
+      <div class="hud-bottom" id="touchControls" hidden>
         <button class="pedal" id="brakeBtn">BRAKE<small>HOLD TO REVERSE</small></button>
         <button class="pedal accelerate" id="accelerateBtn">ACCELERATE<small>HOLD TO GO</small></button>
       </div>
@@ -409,7 +409,8 @@
     let dragState = null;
     const input = { accelerate: false, brake: false, steer: 0, tilt: 0, tiltEnabled: false };
     const race = { progress: 0, speed: 0, lateral: 0, steer: 0, flyTime: 0, flyY: 0, aiProgress: 0, started: false };
-    const tiltInputDevice = navigator.maxTouchPoints > 0 || window.matchMedia("(pointer: coarse)").matches;
+    const touchControlsEnabled = window.matchMedia("(pointer: coarse)").matches;
+    const tiltInputDevice = touchControlsEnabled;
     let tiltCenter = null;
     let tiltListenerAttached = false;
     let tiltPermissionGranted = false;
@@ -1137,8 +1138,11 @@
       button.addEventListener("lostpointercapture", up);
       window.addEventListener("blur", up);
     }
-    bindHoldButton("accelerateBtn", "accelerate");
-    bindHoldButton("brakeBtn", "brake");
+    $("touchControls").hidden = !touchControlsEnabled;
+    if (touchControlsEnabled) {
+      bindHoldButton("accelerateBtn", "accelerate");
+      bindHoldButton("brakeBtn", "brake");
+    }
     document.addEventListener("keydown", (event) => {
       if (!raceRunning || paused) return;
       if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(event.key)) event.preventDefault();
