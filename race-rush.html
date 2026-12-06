@@ -31,13 +31,23 @@
     .world-shade { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(5,7,23,.18), rgba(5,7,23,.3) 50%, rgba(5,7,23,.8)); }
     body.landing-active #world { opacity: 0; }
     body.landing-active .world-shade { opacity: .2; }
-    .topbar { position: fixed; z-index: 4; left: 0; top: 0; display: flex; width: 100%; align-items: center; justify-content: space-between; padding: 18px clamp(16px, 4vw, 48px); pointer-events: none; }
+    .topbar { position: fixed; z-index: 4; left: 0; top: 0; display: flex; width: 100%; align-items: flex-start; justify-content: space-between; padding: 18px clamp(16px, 4vw, 48px); pointer-events: none; }
     body.landing-active .topbar { display: none; }
+    .brand-stack { display: flex; flex-direction: column; align-items: flex-start; }
     .brand { display: flex; gap: 11px; align-items: center; text-decoration: none; color: var(--ink); pointer-events: auto; }
     .brand-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; color: #21130b; background: linear-gradient(145deg, #ffe86c, #ff853d); font-weight: 900; box-shadow: 0 0 28px rgba(255,157,65,.4); }
     .brand-copy { display: flex; flex-direction: column; gap: 3px; }
     .brand-name { display: block; font: 700 15px "Space Grotesk", sans-serif; letter-spacing: .12em; white-space: nowrap; }
     .brand-sub { display: block; margin: 0; color: var(--muted); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; white-space: nowrap; }
+    .live-track-map { width: 172px; margin: 7px 0 0 49px; padding: 5px; border: 1px solid rgba(255,216,76,.3); border-radius: 11px; background: rgba(7,12,29,.86); box-shadow: 0 8px 22px rgba(0,0,0,.24); pointer-events: none; }
+    .live-map-viewport { position: relative; overflow: hidden; border-radius: 7px; }
+    .live-map-canvas { display: block; width: 100%; height: auto; }
+    .live-map-dot { position: absolute; z-index: 1; width: 9px; height: 9px; transform: translate(-50%, -50%); border: 2px solid #08101b; border-radius: 50%; box-shadow: 0 0 0 1px rgba(255,255,255,.78), 0 0 7px currentColor; }
+    .live-map-dot.player, .map-key.player { color: #ffe34a; background: #ffe34a; }
+    .live-map-dot.rival, .map-key.rival { color: #55d8ff; background: #55d8ff; }
+    .track-map-legend { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; color: var(--muted); font-size: 8px; font-weight: 800; letter-spacing: .08em; }
+    .track-map-legend span { display: inline-flex; align-items: center; gap: 4px; }
+    .map-key { width: 7px; height: 7px; border-radius: 50%; }
     .top-coins { padding: 10px 15px; border: 1px solid var(--panel-border); border-radius: 99px; background: rgba(11,13,34,.84); font-size: 13px; font-weight: 700; pointer-events: auto; }
     .top-coins span { color: #ffdf57; }
     .screen { position: relative; z-index: 2; display: none; min-height: 100vh; padding: 98px clamp(16px, 5vw, 64px) 36px; }
@@ -200,6 +210,7 @@
       .brand-name { font-size: 14px; }
       .brand-sub { font-size: 9px; letter-spacing: .1em; }
       .top-coins { padding: 8px 11px; font-size: 12px; }
+      .live-track-map { width: 152px; margin: 7px 0 0 42px; }
       #splashScreen { padding: 20px; }
       .splash-art { margin-bottom: 20px; border-radius: 15px; }
       .menu-layout, .split, .garage-grid { grid-template-columns: 1fr; }
@@ -227,11 +238,11 @@
       .track-actions { flex-direction: column; align-items: stretch; }
       .track-actions .btn { width: 100%; }
       .track-actions .permission-note { text-align: center; }
-      .hud-top { top: 68px; right: 60px; left: 12px; justify-content: center; gap: 6px; transform: none; }
+      .hud-top { top: 160px; right: 60px; left: 12px; justify-content: center; gap: 6px; transform: none; }
       .hud-chip { padding: 8px 9px; font-size: 11px; }
-      .hud-pause { top: 68px; right: 12px; width: 38px; height: 38px; }
+      .hud-pause { top: 160px; right: 12px; width: 38px; height: 38px; }
       .hud-bottom { right: 12px; left: 12px; }
-      .boost { top: 116px; right: 12px; min-height: 38px; padding: 0 10px; font-size: 11px; }
+      .boost { top: 208px; right: 12px; min-height: 38px; padding: 0 10px; font-size: 11px; }
     }
     @media (max-width: 380px) {
       .topbar { padding: 8px 10px; }
@@ -240,11 +251,12 @@
       .brand-name { font-size: 13px; letter-spacing: .1em; }
       .brand-sub { font-size: 8px; letter-spacing: .07em; }
       .top-coins { padding: 6px 9px; font-size: 10px; }
-      .hud-top, .hud-pause { top: 58px; }
+      .live-track-map { width: 136px; margin: 5px 0 0 39px; }
+      .hud-top, .hud-pause { top: 142px; }
       .hud-top { right: 56px; left: 10px; gap: 5px; }
       .hud-chip { padding: 7px 8px; font-size: 10px; }
       .hud-pause { right: 10px; }
-      .boost { top: 104px; right: 10px; min-height: 38px; padding: 0 9px; font-size: 10px; }
+      .boost { top: 190px; right: 10px; min-height: 38px; padding: 0 9px; font-size: 10px; }
     }
     @media (max-height: 740px) and (min-width: 761px) {
       .screen { padding-top: 75px; padding-bottom: 18px; }
@@ -259,10 +271,20 @@
     <canvas id="world" aria-label="3D racing game scene"></canvas>
     <div class="world-shade"></div>
     <header class="topbar">
-      <a class="brand" href="games.html" aria-label="Race Rush games menu">
-        <span class="brand-mark">RR</span>
-        <span class="brand-copy"><span class="brand-name">RACE RUSH</span><span class="brand-sub">Drive · Upgrade · Win</span></span>
-      </a>
+      <div class="brand-stack">
+        <a class="brand" href="games.html" aria-label="Race Rush games menu">
+          <span class="brand-mark">RR</span>
+          <span class="brand-copy"><span class="brand-name">RACE RUSH</span><span class="brand-sub">Drive · Upgrade · Win</span></span>
+        </a>
+        <div class="live-track-map" id="liveTrackMap" hidden>
+          <div class="live-map-viewport">
+            <canvas class="live-map-canvas" id="liveTrackCanvas" width="172" height="96" aria-label="Live track map; yellow dot is you and blue dot is your rival"></canvas>
+            <span class="live-map-dot player" id="livePlayerDot" aria-hidden="true"></span>
+            <span class="live-map-dot rival" id="liveRivalDot" aria-hidden="true" hidden></span>
+          </div>
+          <div class="track-map-legend" aria-hidden="true"><span><i class="map-key player"></i>You</span><span><i class="map-key rival"></i>Rival</span></div>
+        </div>
+      </div>
       <div class="top-coins">🟡 <span id="topCoins">0</span> Coins</div>
     </header>
 
@@ -536,6 +558,7 @@
       document.body.classList.toggle("splash-active", screenId === "splashScreen");
       document.querySelectorAll(".screen").forEach((el) => el.classList.toggle("active", el.id === screenId));
       $("raceHud").classList.remove("active");
+      $("liveTrackMap").hidden = screenId !== "raceScreen";
       updateBalances();
       if (screenId === "showroomScreen") renderShowroom();
       if (screenId === "garageScreen") renderGarage();
@@ -587,6 +610,7 @@
     let remoteCar = null;
     let trackCurve = null;
     let trackLength = 1;
+    let liveTrackMapTransform = null;
     let raceSceneGroup = null;
     let chevrons = [];
 
@@ -982,6 +1006,62 @@
       mesh.receiveShadow = false; mesh.castShadow = false;
       return mesh;
     }
+    function drawLiveTrackMapBase(index) {
+      const canvas = $("liveTrackCanvas");
+      const points = tracks[index].points;
+      const xs = points.map(([x]) => x), zs = points.map(([, z]) => z);
+      const minX = Math.min(...xs), maxX = Math.max(...xs);
+      const minZ = Math.min(...zs), maxZ = Math.max(...zs);
+      const padding = 10;
+      const scale = Math.min((canvas.width - padding * 2) / (maxX - minX), (canvas.height - padding * 2) / (maxZ - minZ));
+      const drawnWidth = (maxX - minX) * scale, drawnHeight = (maxZ - minZ) * scale;
+      const offsetX = (canvas.width - drawnWidth) / 2, offsetY = (canvas.height - drawnHeight) / 2;
+      liveTrackMapTransform = (point) => ({
+        x: offsetX + (point.x - minX) * scale,
+        y: canvas.height - offsetY - (point.z - minZ) * scale
+      });
+      const context = canvas.getContext("2d");
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.lineCap = "round";
+      context.lineJoin = "round";
+      const route = [];
+      for (let i = 0; i <= 180; i++) route.push(liveTrackMapTransform(trackCurve.getPointAt(i / 180)));
+      const drawRoute = () => {
+        context.beginPath();
+        route.forEach(({ x, y }, i) => i ? context.lineTo(x, y) : context.moveTo(x, y));
+      };
+      drawRoute(); context.strokeStyle = "rgba(113,153,167,.5)"; context.lineWidth = 9; context.stroke();
+      drawRoute(); context.strokeStyle = "#8b9ca4"; context.lineWidth = 5; context.stroke();
+      drawRoute(); context.strokeStyle = "rgba(239,247,247,.72)"; context.lineWidth = 1; context.setLineDash([3, 4]); context.stroke(); context.setLineDash([]);
+    }
+    function drawLiveTrackMap() {
+      const map = $("liveTrackMap");
+      if (map.hidden || !liveTrackMapTransform) return;
+      const canvas = $("liveTrackCanvas");
+      const positionDot = (id, position) => {
+        const point = liveTrackMapTransform(position);
+        const dot = $(id);
+        dot.style.left = `${point.x / canvas.width * 100}%`;
+        dot.style.top = `${point.y / canvas.height * 100}%`;
+      };
+      positionDot("livePlayerDot", race.position);
+      const rivalDot = $("liveRivalDot");
+      let rivalPosition = null;
+      if (multiplayer) {
+        if (otherPlayer) {
+          const progress = Number(otherPlayer.progress);
+          const lateralValue = Number(otherPlayer.lateral);
+          const at = getTrackPoint(Number.isFinite(progress) ? THREE.MathUtils.clamp(progress, 0, .99999) : 0, Number.isFinite(lateralValue) ? lateralValue : 1.7);
+          const x = Number(otherPlayer.x), z = Number(otherPlayer.z);
+          const hasRemotePosition = otherPlayer.lateral !== undefined && Number.isFinite(x) && Number.isFinite(z);
+          rivalPosition = hasRemotePosition ? { x, z } : at.position;
+        }
+      } else {
+        rivalPosition = getTrackPoint(Math.min(race.aiProgress, .99999), 1.7).position;
+      }
+      rivalDot.hidden = !rivalPosition;
+      if (rivalPosition) positionDot("liveRivalDot", rivalPosition);
+    }
     function addRainbowArches() {
       const colors = ["#ff2638", "#ff8c26", "#ffe34a", "#35d56b", "#29b7ff", "#4169e1", "#a24bdb"];
       for (const progress of [.11, .47, .83]) {
@@ -1012,6 +1092,7 @@
       const raw = tracks[index].points.map(([x, z]) => new THREE.Vector3(x, 0, z));
       trackCurve = new THREE.CatmullRomCurve3(raw, false, "catmullrom", .3);
       trackLength = trackCurve.getLength();
+      drawLiveTrackMapBase(index);
       const theme = trackEnvironments[index];
       applyEnvironment(theme);
       const field = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), new THREE.MeshStandardMaterial({ color: theme.field, roughness: 1 }));
@@ -1204,6 +1285,7 @@
       $("medalIcon").textContent = medalIcons[medalLevel];
       $("medalTitle").textContent = medalNames[medalLevel];
       $("medalMessage").textContent = medalMessage;
+      $("liveTrackMap").hidden = true;
       $("resultOverlay").classList.add("active");
       $("raceHud").classList.remove("active");
       if (won) confetti();
@@ -1575,6 +1657,7 @@
       const wheelDelta = raceRunning && !paused ? dt : 0;
       placePlayerCar(wheelDelta);
       if (!multiplayer && remoteCar) placeCarOnTrack(remoteCar, Math.min(race.aiProgress, .999), 1.7, 0, wheelDelta);
+      drawLiveTrackMap();
       const forward = new THREE.Vector3(-Math.sin(race.heading), 0, -Math.cos(race.heading));
       const behind = race.position.clone().addScaledVector(forward, -10);
       const targetCamera = new THREE.Vector3(behind.x, 7 + race.flyY * .38, behind.z);
