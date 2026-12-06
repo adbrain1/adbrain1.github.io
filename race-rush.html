@@ -35,8 +35,9 @@
     body.landing-active .topbar { display: none; }
     .brand { display: flex; gap: 11px; align-items: center; text-decoration: none; color: var(--ink); pointer-events: auto; }
     .brand-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; color: #21130b; background: linear-gradient(145deg, #ffe86c, #ff853d); font-weight: 900; box-shadow: 0 0 28px rgba(255,157,65,.4); }
-    .brand-name { font: 700 15px "Space Grotesk", sans-serif; letter-spacing: .12em; }
-    .brand-sub { margin-top: 2px; color: var(--muted); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; }
+    .brand-copy { display: flex; flex-direction: column; gap: 3px; }
+    .brand-name { display: block; font: 700 15px "Space Grotesk", sans-serif; letter-spacing: .12em; white-space: nowrap; }
+    .brand-sub { display: block; margin: 0; color: var(--muted); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; white-space: nowrap; }
     .top-coins { padding: 10px 15px; border: 1px solid var(--panel-border); border-radius: 99px; background: rgba(11,13,34,.84); font-size: 13px; font-weight: 700; pointer-events: auto; }
     .top-coins span { color: #ffdf57; }
     .screen { position: relative; z-index: 2; display: none; min-height: 100vh; padding: 98px clamp(16px, 5vw, 64px) 36px; }
@@ -193,6 +194,12 @@
     @keyframes glow { to { box-shadow: 0 0 55px rgba(255,125,72,.72); transform: scale(1.04); } }
     @media (max-width: 760px) {
       .screen { padding-top: 88px; padding-bottom: 20px; }
+      .topbar { padding: 12px 14px; }
+      .brand { gap: 8px; }
+      .brand-mark { width: 34px; height: 34px; border-radius: 11px; }
+      .brand-name { font-size: 14px; }
+      .brand-sub { font-size: 9px; letter-spacing: .1em; }
+      .top-coins { padding: 8px 11px; font-size: 12px; }
       #splashScreen { padding: 20px; }
       .splash-art { margin-bottom: 20px; border-radius: 15px; }
       .menu-layout, .split, .garage-grid { grid-template-columns: 1fr; }
@@ -215,11 +222,29 @@
       .track-card strong { margin-top: 0; }
       .room-options { grid-template-columns: 1fr; }
       .trophy-grid { grid-template-columns: 1fr; }
-      .panel-head { margin-bottom: 14px; }
-      .hud-top { top: 73px; }
-      .hud-pause { top: 73px; right: 12px; }
+      .panel-head { flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+      .panel-head > button { margin-left: auto; }
+      .track-actions { flex-direction: column; align-items: stretch; }
+      .track-actions .btn { width: 100%; }
+      .track-actions .permission-note { text-align: center; }
+      .hud-top { top: 68px; right: 60px; left: 12px; justify-content: center; gap: 6px; transform: none; }
+      .hud-chip { padding: 8px 9px; font-size: 11px; }
+      .hud-pause { top: 68px; right: 12px; width: 38px; height: 38px; }
       .hud-bottom { right: 12px; left: 12px; }
-      .boost { top: 128px; right: 12px; min-height: 42px; padding: 0 10px; font-size: 11px; }
+      .boost { top: 116px; right: 12px; min-height: 38px; padding: 0 10px; font-size: 11px; }
+    }
+    @media (max-width: 380px) {
+      .topbar { padding: 8px 10px; }
+      .brand { gap: 7px; }
+      .brand-mark { width: 32px; height: 32px; border-radius: 10px; }
+      .brand-name { font-size: 13px; letter-spacing: .1em; }
+      .brand-sub { font-size: 8px; letter-spacing: .07em; }
+      .top-coins { padding: 6px 9px; font-size: 10px; }
+      .hud-top, .hud-pause { top: 58px; }
+      .hud-top { right: 56px; left: 10px; gap: 5px; }
+      .hud-chip { padding: 7px 8px; font-size: 10px; }
+      .hud-pause { right: 10px; }
+      .boost { top: 104px; right: 10px; min-height: 38px; padding: 0 9px; font-size: 10px; }
     }
     @media (max-height: 740px) and (min-width: 761px) {
       .screen { padding-top: 75px; padding-bottom: 18px; }
@@ -236,7 +261,7 @@
     <header class="topbar">
       <a class="brand" href="games.html" aria-label="Race Rush games menu">
         <span class="brand-mark">RR</span>
-        <span><span class="brand-name">RACE RUSH</span><span class="brand-sub">Drive · Upgrade · Win</span></span>
+        <span class="brand-copy"><span class="brand-name">RACE RUSH</span><span class="brand-sub">Drive · Upgrade · Win</span></span>
       </a>
       <div class="top-coins">🟡 <span id="topCoins">0</span> Coins</div>
     </header>
@@ -397,9 +422,9 @@
       { name: "Normal Tesla", type: "MINIMALIST EV", description: "A smooth everyday sedan with a glass roof.", price: 5000, style: "sedan" }
     ];
     const tracks = [
-      { name: "Neon City Run", note: "A fast urban straight with gentle sweeping turns.", points: [[0,0],[0,70],[16,142],[30,215],[22,290],[-8,360],[-50,416],[-102,450],[-160,444],[-204,405],[-210,350],[-186,292],[-145,248],[-95,220],[-53,183],[-30,132],[-26,75],[-30,0]] },
-      { name: "Redrock Canyon", note: "A dusty desert route with tight hairpin corners.", points: [[0,0],[0,58],[22,118],[70,164],[128,178],[160,148],[144,110],[93,92],[65,62],[76,28],[119,10],[155,-25],[148,-68],[105,-92],[50,-82],[10,-56],[-31,-35],[-78,-42],[-105,-76],[-90,-117],[-40,-134],[15,-128],[62,-147],[80,-188],[60,-230]] },
-      { name: "Coastal Switchback", note: "A mountain-side climb full of flowing S-curves.", points: [[0,0],[26,60],[70,104],[112,96],[128,62],[111,28],[76,12],[66,42],[89,76],[133,102],[178,91],[196,53],[178,20],[142,3],[130,33],[150,70],[193,95],[236,82],[252,44],[232,12],[197,-4],[178,20],[194,55],[232,75],[273,59],[290,22],[271,-8],[239,-22]] }
+      { name: "DHA Phase 1, Islamabad", note: "A fast city loop with gentle turns and three rainbow arches.", points: [[0,0],[0,70],[16,142],[30,215],[22,290],[-8,360],[-50,416],[-102,450],[-160,444],[-204,405],[-210,350],[-186,292],[-145,248],[-95,220],[-53,183],[-30,132],[-26,75],[-30,0]] },
+      { name: "New Hall, Birmingham", note: "A winding route with a series of tight hairpins.", points: [[0,0],[0,58],[22,118],[70,164],[128,178],[160,148],[144,110],[93,92],[65,62],[76,28],[119,10],[155,-25],[148,-68],[105,-92],[50,-82],[10,-56],[-31,-35],[-78,-42],[-105,-76],[-90,-117],[-40,-134],[15,-128],[62,-147],[80,-188],[60,-230]] },
+      { name: "Sutton Coldfield, Birmingham", note: "A flowing circuit with long, rhythmic S-curves.", points: [[0,0],[26,60],[70,104],[112,96],[128,62],[111,28],[76,12],[66,42],[89,76],[133,102],[178,91],[196,53],[178,20],[142,3],[130,33],[150,70],[193,95],[236,82],[252,44],[232,12],[197,-4],[178,20],[194,55],[232,75],[273,59],[290,22],[271,-8],[239,-22]] }
     ];
     const trackEnvironments = [
       { background: "#11152c", fog: "#1d2040", fogNear: 65, fogFar: 300, field: "#191a32", shoulder: "#735583", roadEdge: "#292940", road: "#424257", line: "#b6faff", arrow: "#88f5ff", barrier: "#c273e8", hemisphere: "#b7c8ff", groundLight: "#27243c", key: "#e1ddff", fill: "#60dfff", building: "#263153", glow: "#ed6fff" },
@@ -506,6 +531,7 @@
     }
     function setScreen(screenId) {
       activeScreen = screenId;
+      window.scrollTo(0, 0);
       document.body.classList.toggle("landing-active", screenId === "menuScreen");
       document.body.classList.toggle("splash-active", screenId === "splashScreen");
       document.querySelectorAll(".screen").forEach((el) => el.classList.toggle("active", el.id === screenId));
@@ -956,6 +982,30 @@
       mesh.receiveShadow = false; mesh.castShadow = false;
       return mesh;
     }
+    function addRainbowArches() {
+      const colors = ["#ff2638", "#ff8c26", "#ffe34a", "#35d56b", "#29b7ff", "#4169e1", "#a24bdb"];
+      for (const progress of [.11, .47, .83]) {
+        const center = trackCurve.getPointAt(progress);
+        const tangent = trackCurve.getTangentAt(progress);
+        const lateralAxis = new THREE.Vector3(-tangent.z, 0, tangent.x);
+        colors.forEach((color, index) => {
+          const radius = 5.9 - index * .31;
+          const points = [];
+          for (let segment = 0; segment <= 32; segment++) {
+            const angle = Math.PI * segment / 32;
+            const point = center.clone().addScaledVector(lateralAxis, -radius * Math.cos(angle));
+            point.y = 2.2 + radius * Math.sin(angle);
+            points.push(point);
+          }
+          const archCurve = new THREE.CatmullRomCurve3(points);
+          const arch = new THREE.Mesh(
+            new THREE.TubeGeometry(archCurve, 64, .13, 8, false),
+            new THREE.MeshBasicMaterial({ color })
+          );
+          raceSceneGroup.add(arch);
+        });
+      }
+    }
     function createTrack(index) {
       if (raceSceneGroup) clearGroup(raceSceneGroup);
       raceSceneGroup = new THREE.Group(); scene.add(raceSceneGroup);
@@ -986,6 +1036,7 @@
       const start = getTrackPoint(0, 0, .1);
       const line = new THREE.Mesh(new THREE.BoxGeometry(11, .06, .6), new THREE.MeshBasicMaterial({ color: "#f6f5dc" }));
       line.position.copy(start.position); line.rotation.y = Math.atan2(start.tangent.x, start.tangent.z); raceSceneGroup.add(line);
+      if (index === 0) addRainbowArches();
       for (let side of [-1, 1]) {
         const barrierPoints = [];
         for (let i = 0; i <= 180; i += 2) {
