@@ -39,13 +39,13 @@
     .brand-copy { display: flex; flex-direction: column; gap: 3px; }
     .brand-name { display: block; font: 700 15px "Space Grotesk", sans-serif; letter-spacing: .12em; white-space: nowrap; }
     .brand-sub { display: block; margin: 0; color: var(--muted); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; white-space: nowrap; }
-    .live-track-map { width: 172px; margin: 7px 0 0 49px; padding: 5px; border: 1px solid rgba(255,216,76,.3); border-radius: 11px; background: rgba(7,12,29,.86); box-shadow: 0 8px 22px rgba(0,0,0,.24); pointer-events: none; }
+    .live-track-map { width: 150px; margin: 7px 0 0 49px; padding: 0; background: transparent; pointer-events: none; }
     .live-map-viewport { position: relative; overflow: hidden; border-radius: 7px; }
     .live-map-canvas { display: block; width: 100%; height: auto; }
     .live-map-dot { position: absolute; z-index: 1; width: 9px; height: 9px; transform: translate(-50%, -50%); border: 2px solid #08101b; border-radius: 50%; box-shadow: 0 0 0 1px rgba(255,255,255,.78), 0 0 7px currentColor; }
     .live-map-dot.player, .map-key.player { color: #ffe34a; background: #ffe34a; }
     .live-map-dot.rival, .map-key.rival { color: #55d8ff; background: #55d8ff; }
-    .track-map-legend { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; color: var(--muted); font-size: 8px; font-weight: 800; letter-spacing: .08em; }
+    .track-map-legend { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; color: var(--muted); font-size: 8px; font-weight: 800; letter-spacing: .08em; text-shadow: 0 1px 3px rgba(0,0,0,.95), 0 0 7px rgba(0,0,0,.9); }
     .track-map-legend span { display: inline-flex; align-items: center; gap: 4px; }
     .map-key { width: 7px; height: 7px; border-radius: 50%; }
     .top-coins { padding: 10px 15px; border: 1px solid var(--panel-border); border-radius: 99px; background: rgba(11,13,34,.84); font-size: 13px; font-weight: 700; pointer-events: auto; }
@@ -210,7 +210,7 @@
       .brand-name { font-size: 14px; }
       .brand-sub { font-size: 9px; letter-spacing: .1em; }
       .top-coins { padding: 8px 11px; font-size: 12px; }
-      .live-track-map { width: 152px; margin: 7px 0 0 42px; }
+      .live-track-map { width: 128px; margin: 7px 0 0 42px; }
       #splashScreen { padding: 20px; }
       .splash-art { margin-bottom: 20px; border-radius: 15px; }
       .menu-layout, .split, .garage-grid { grid-template-columns: 1fr; }
@@ -244,6 +244,9 @@
       .hud-bottom { right: 12px; left: 12px; }
       .boost { top: 208px; right: 12px; min-height: 38px; padding: 0 10px; font-size: 11px; }
     }
+    @media (max-width: 560px) {
+      .live-track-map { position: fixed; left: 14px; bottom: calc(max(20px, env(safe-area-inset-bottom)) + clamp(72px, 13vw, 106px) + 12px); margin: 0; }
+    }
     @media (max-width: 380px) {
       .topbar { padding: 8px 10px; }
       .brand { gap: 7px; }
@@ -251,7 +254,7 @@
       .brand-name { font-size: 13px; letter-spacing: .1em; }
       .brand-sub { font-size: 8px; letter-spacing: .07em; }
       .top-coins { padding: 6px 9px; font-size: 10px; }
-      .live-track-map { width: 136px; margin: 5px 0 0 39px; }
+      .live-track-map { width: 112px; left: 10px; }
       .hud-top, .hud-pause { top: 142px; }
       .hud-top { right: 56px; left: 10px; gap: 5px; }
       .hud-chip { padding: 7px 8px; font-size: 10px; }
