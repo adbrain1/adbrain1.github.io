@@ -408,7 +408,7 @@
     let toastTimer = null;
     let dragState = null;
     const input = { accelerate: false, brake: false, steer: 0, tilt: 0, tiltEnabled: false };
-    const race = { progress: 0, speed: 0, lateral: 0, steer: 0, flyTime: 0, flyY: 0, aiProgress: 0, started: false };
+    const race = { progress: 0, speed: 0, lateral: 0, steer: 0, heading: 0, position: new THREE.Vector3(), flyTime: 0, flyY: 0, aiProgress: 0, started: false };
     const touchControlsEnabled = window.matchMedia("(pointer: coarse)").matches;
     const tiltInputDevice = touchControlsEnabled;
     let tiltCenter = null;
@@ -822,6 +822,30 @@
       const normal = new THREE.Vector3(-tangent.z, 0, tangent.x);
       return { position: point.addScaledVector(normal, lateral).setY(height), tangent, normal };
     }
+    function projectToTrack(position, previousProgress) {
+      const start = Math.max(0, previousProgress - .04);
+      const end = Math.min(1, previousProgress + .04);
+      let nearestProgress = previousProgress;
+      let nearestDistanceSq = Infinity;
+      const samples = 48;
+      for (let i = 0; i <= samples; i++) {
+        const progress = start + (end - start) * i / samples;
+        const point = trackCurve.getPointAt(progress);
+        const dx = position.x - point.x;
+        const dz = position.z - point.z;
+        const distanceSq = dx * dx + dz * dz;
+        if (distanceSq < nearestDistanceSq) {
+          nearestProgress = progress;
+          nearestDistanceSq = distanceSq;
+        }
+      }
+      const at = getTrackPoint(nearestProgress);
+      const offset = new THREE.Vector3(position.x - at.position.x, 0, position.z - at.position.z);
+      return {
+        progress: nearestDistanceSq <= 8.5 * 8.5 ? nearestProgress : previousProgress,
+        lateral: offset.dot(at.normal)
+      };
+    }
     function createRibbon(points, width, material, yOffset = 0) {
       const verts = [], indices = [];
       for (let i = 0; i <= 180; i++) {
@@ -896,11 +920,16 @@
       }
       camera.far = 600;
     }
-    function placeCarAt(carGroup, progress, lateral, flyY = 0, dt = 0) {
+    function placeCarOnTrack(carGroup, progress, lateral, flyY = 0, dt = 0) {
       const at = getTrackPoint(progress, lateral, .44 + flyY);
       carGroup.position.copy(at.position);
-      carGroup.rotation.y = Math.atan2(at.tangent.x, at.tangent.z) - (carGroup === raceGroup ? race.steer * .22 : 0);
+      carGroup.rotation.y = Math.atan2(at.tangent.x, at.tangent.z);
       carGroup.userData.wheels?.forEach((wheel) => { wheel.rotation.x += race.speed / .45 * dt; });
+    }
+    function placePlayerCar(dt = 0) {
+      raceGroup.position.set(race.position.x, .44 + race.flyY, race.position.z);
+      raceGroup.rotation.y = race.heading;
+      raceGroup.userData.wheels?.forEach((wheel) => { wheel.rotation.x += race.speed / .45 * dt; });
     }
     function beginRace(restart = false) {
       if (!tracks[selectedTrack]) return showToast("Choose a track first.");
@@ -921,6 +950,9 @@
         scene.add(remoteCar);
       }
       race.progress = 0; race.speed = 0; race.lateral = -1.7; race.flyTime = 0; race.flyY = 0; race.aiProgress = 0; race.started = false;
+      const start = getTrackPoint(0, race.lateral);
+      race.position.copy(start.position);
+      race.heading = Math.atan2(start.tangent.x, start.tangent.z);
       raceRunning = false; paused = false; raceFinished = false; input.accelerate = false; input.brake = false; input.steer = 0; input.tilt = 0; tiltCenter = null;
       setScreen("raceScreen");
       $("raceHud").classList.add("active");
@@ -1077,8 +1109,9 @@
         if (otherPlayer && remoteCar && trackCurve && typeof otherPlayer.progress === "number") {
           const remoteProgress = THREE.MathUtils.clamp(otherPlayer.progress, 0, .999);
           const at = getTrackPoint(remoteProgress, Number(otherPlayer.lateral) || 1.7, .45 + (Number(otherPlayer.y) || 0));
-          remoteCar.position.set(Number(otherPlayer.x) || at.position.x, at.position.y, Number(otherPlayer.z) || at.position.z);
-          remoteCar.rotation.y = Number(otherPlayer.rotation) || Math.atan2(at.tangent.x, at.tangent.z);
+          const remoteX = Number(otherPlayer.x), remoteZ = Number(otherPlayer.z), remoteHeading = Number(otherPlayer.rotation);
+          remoteCar.position.set(Number.isFinite(remoteX) ? remoteX : at.position.x, at.position.y, Number.isFinite(remoteZ) ? remoteZ : at.position.z);
+          remoteCar.rotation.y = Number.isFinite(remoteHeading) ? remoteHeading : Math.atan2(at.tangent.x, at.tangent.z);
         }
       }, (error) => {
         console.error("Realtime room listener failed:", error);
@@ -1274,9 +1307,12 @@
         race.speed = THREE.MathUtils.clamp(race.speed, 0, max);
         const steerInput = input.tiltEnabled ? input.tilt : input.steer;
         race.steer += (steerInput - race.steer) * Math.min(1, dt * 8);
-        race.lateral += race.steer * (1.4 + race.speed * .13) * dt;
-        race.lateral = THREE.MathUtils.clamp(race.lateral, -4.5, 4.5);
-        race.progress += race.speed * dt / trackLength;
+        race.heading += race.steer * (.2 + race.speed * .045) * dt;
+        const forward = new THREE.Vector3(Math.sin(race.heading), 0, Math.cos(race.heading));
+        race.position.addScaledVector(forward, race.speed * dt);
+        const trackPosition = projectToTrack(race.position, race.progress);
+        race.progress = trackPosition.progress;
+        race.lateral = trackPosition.lateral;
         if (race.flyTime > 0) {
           race.flyTime = Math.max(0, race.flyTime - dt);
           race.flyY = race.flyTime > 2.2 ? Math.min(4.5, race.flyY + dt * 7) : Math.max(0, race.flyY - dt * 2.1);
@@ -1294,25 +1330,23 @@
         $("speedText").textContent = Math.round(race.speed * 3.6).toString();
         $("boostBtn").disabled = state.coins < 25 || race.flyTime > 0;
         if (multiplayer && Math.floor(performance.now() / 100) !== Math.floor((performance.now() - dt * 1000) / 100)) {
-          const at = getTrackPoint(race.progress, race.lateral, .44 + race.flyY);
           syncRoom({
             status: "racing", progress: race.progress,
-            x: at.position.x, y: race.flyY, z: at.position.z,
-            rotation: Math.atan2(at.tangent.x, at.tangent.z),
+            x: race.position.x, y: race.flyY, z: race.position.z,
+            rotation: race.heading,
             lateral: race.lateral, flying: race.flyTime > 0,
             carIndex: selectedCar, name: state.names[selectedCar] || ""
           });
         }
       }
       const wheelDelta = raceRunning && !paused ? dt : 0;
-      placeCarAt(raceGroup, Math.min(race.progress, .999), race.lateral, race.flyY, wheelDelta);
-      if (!multiplayer && remoteCar) placeCarAt(remoteCar, Math.min(race.aiProgress, .999), 1.7, 0, wheelDelta);
-      const playerAt = getTrackPoint(Math.min(race.progress, .999), race.lateral, .44 + race.flyY);
-      const trackCenter = getTrackPoint(Math.min(race.progress, .999), 0, .44 + race.flyY);
-      const behind = trackCenter.position.clone().addScaledVector(trackCenter.tangent, -10);
+      placePlayerCar(wheelDelta);
+      if (!multiplayer && remoteCar) placeCarOnTrack(remoteCar, Math.min(race.aiProgress, .999), 1.7, 0, wheelDelta);
+      const forward = new THREE.Vector3(Math.sin(race.heading), 0, Math.cos(race.heading));
+      const behind = race.position.clone().addScaledVector(forward, -10);
       const targetCamera = new THREE.Vector3(behind.x, 7 + race.flyY * .38, behind.z);
       camera.position.lerp(targetCamera, 1 - Math.exp(-dt * 3));
-      const lookAt = trackCenter.position.clone().addScaledVector(trackCenter.tangent, 8);
+      const lookAt = race.position.clone().addScaledVector(forward, 8);
       camera.lookAt(lookAt.x, lookAt.y + 1, lookAt.z);
     }
     function animate(now = 0) {
