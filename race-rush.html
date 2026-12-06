@@ -39,7 +39,7 @@
     .brand-copy { display: flex; flex-direction: column; gap: 3px; }
     .brand-name { display: block; font: 700 15px "Space Grotesk", sans-serif; letter-spacing: .12em; white-space: nowrap; }
     .brand-sub { display: block; margin: 0; color: var(--muted); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; white-space: nowrap; }
-    .live-track-map { width: 150px; margin: 7px 0 0 49px; padding: 0; background: transparent; pointer-events: none; }
+    .live-track-map { position: fixed; z-index: 4; left: clamp(12px, 2vw, 24px); bottom: max(14px, env(safe-area-inset-bottom)); width: 150px; margin: 0; padding: 0; background: transparent; pointer-events: none; }
     .live-map-viewport { position: relative; overflow: hidden; border-radius: 7px; }
     .live-map-canvas { display: block; width: 100%; height: auto; }
     .live-map-dot { position: absolute; z-index: 1; width: 9px; height: 9px; transform: translate(-50%, -50%); border: 2px solid #08101b; border-radius: 50%; box-shadow: 0 0 0 1px rgba(255,255,255,.78), 0 0 7px currentColor; }
@@ -48,7 +48,7 @@
     .track-map-legend { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; color: var(--muted); font-size: 8px; font-weight: 800; letter-spacing: .08em; text-shadow: 0 1px 3px rgba(0,0,0,.95), 0 0 7px rgba(0,0,0,.9); }
     .track-map-legend span { display: inline-flex; align-items: center; gap: 4px; }
     .map-key { width: 7px; height: 7px; border-radius: 50%; }
-    .top-coins { padding: 10px 15px; border: 1px solid var(--panel-border); border-radius: 99px; background: rgba(11,13,34,.84); font-size: 13px; font-weight: 700; pointer-events: auto; }
+    .top-coins { padding: 6px 0; border: 0; border-radius: 0; background: transparent; font-size: 12px; font-weight: 700; pointer-events: auto; text-shadow: 0 1px 5px rgba(0,0,0,.85); }
     .top-coins span { color: #ffdf57; }
     .screen { position: relative; z-index: 2; display: none; min-height: 100vh; padding: 98px clamp(16px, 5vw, 64px) 36px; }
     .screen.active { display: flex; align-items: center; justify-content: center; }
@@ -161,22 +161,27 @@
     .modal .field { margin: 12px 0; }
     .race-hud { position: fixed; z-index: 5; inset: 0; display: none; pointer-events: none; }
     .race-hud.active { display: block; }
-    .hud-top { position: absolute; top: 76px; left: 50%; display: flex; gap: 10px; align-items: center; transform: translateX(-50%); }
-    .hud-chip { padding: 9px 13px; border: 1px solid var(--panel-border); border-radius: 12px; background: rgba(7,18,14,.82); font-size: 12px; font-weight: 800; backdrop-filter: blur(10px); }
-    .hud-chip span { color: var(--mint); }
-    .hud-pause { position: absolute; top: 76px; right: clamp(16px, 4vw, 48px); display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid rgba(255,216,76,.36); border-radius: 12px; background: linear-gradient(145deg, rgba(255,216,76,.15), rgba(7,18,14,.9)); color: var(--mint); box-shadow: 0 8px 24px rgba(0,0,0,.25), inset 0 1px rgba(255,255,255,.08); backdrop-filter: blur(10px); pointer-events: auto; cursor: pointer; transition: transform .18s ease, border-color .18s ease, background .18s ease; }
+    .hud-top { position: absolute; top: 82px; left: clamp(16px, 4vw, 48px); display: flex; gap: 20px; align-items: flex-start; }
+    .hud-metric { display: flex; min-width: 96px; flex-direction: column; gap: 3px; padding-left: 10px; border-left: 2px solid #ffe34a; text-shadow: 0 1px 5px rgba(0,0,0,.9); }
+    .hud-progress { width: 140px; border-color: #55d8ff; }
+    .hud-label { color: rgba(255,255,255,.9); font-size: 8px; font-weight: 800; letter-spacing: .18em; }
+    .hud-value { display: flex; align-items: baseline; gap: 5px; color: #fff; font: 700 clamp(21px, 2.4vw, 30px)/1 "Space Grotesk", sans-serif; }
+    .hud-value small { color: #ffe34a; font: 800 9px "DM Sans", sans-serif; letter-spacing: .08em; }
+    .hud-meter { width: 100%; height: 2px; margin-top: 1px; overflow: hidden; background: rgba(255,255,255,.45); }
+    .hud-meter-fill { display: block; width: 0; height: 100%; background: #55d8ff; box-shadow: 0 0 8px #55d8ff; }
+    .hud-pause { position: absolute; top: 76px; right: clamp(16px, 4vw, 48px); display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid rgba(255,255,255,.8); border-radius: 50%; background: transparent; color: #fff; pointer-events: auto; cursor: pointer; transition: transform .18s ease, border-color .18s ease, background .18s ease; }
     .hud-pause svg { display: block; width: 17px; height: 17px; fill: currentColor; }
-    .hud-pause:hover { transform: translateY(-2px); border-color: rgba(255,216,76,.68); background: linear-gradient(145deg, rgba(255,216,76,.24), rgba(7,18,14,.94)); }
+    .hud-pause:hover { transform: translateY(-2px); border-color: #ffe34a; background: rgba(255,255,255,.14); }
     .hud-pause:active { transform: scale(.94); }
     .hud-pause:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
     .hud-bottom { position: absolute; right: 20px; bottom: max(20px, env(safe-area-inset-bottom)); left: 20px; display: flex; justify-content: space-between; align-items: end; gap: 10px; }
     .race-hud, .race-hud * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-    .pedal { width: clamp(84px, 16vw, 134px); height: clamp(72px, 13vw, 106px); border: 1px solid rgba(255,255,255,.2); border-radius: 22px; background: rgba(10,24,19,.85); pointer-events: auto; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; font-weight: 800; }
-    .pedal small { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; }
-    .pedal.accelerate { border-color: rgba(255,216,76,.62); background: rgba(91,48,38,.88); font-size: clamp(9px, 2.1vw, 11px); letter-spacing: -.02em; white-space: nowrap; }
-    .boost { position: absolute; top: 136px; right: 20px; min-height: 44px; padding: 0 15px; border: 1px solid rgba(255,154,87,.55); border-radius: 14px; background: rgba(87,48,25,.86); color: #ffd1ae; pointer-events: auto; cursor: pointer; font-size: 12px; font-weight: 800; }
+    .pedal { width: clamp(84px, 16vw, 134px); height: clamp(72px, 13vw, 106px); border: 1px solid rgba(255,255,255,.8); border-radius: 20px; background: rgba(255,255,255,.12); color: #fff; pointer-events: auto; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; font-weight: 800; text-shadow: 0 1px 5px rgba(0,0,0,.9); }
+    .pedal small { display: block; margin-top: 4px; color: rgba(255,255,255,.92); font-size: 10px; }
+    .pedal.accelerate { border-color: #ffe34a; background: rgba(255,216,76,.18); color: #fff5c8; font-size: clamp(9px, 2.1vw, 11px); letter-spacing: -.02em; white-space: nowrap; }
+    .boost { position: absolute; top: 130px; right: clamp(16px, 4vw, 48px); min-height: 38px; padding: 0 14px; border: 1px solid rgba(255,190,103,.9); border-radius: 99px; background: transparent; color: #ffe0ad; pointer-events: auto; cursor: pointer; font-size: 11px; font-weight: 800; text-shadow: 0 1px 5px rgba(0,0,0,.9); }
     .boost:disabled { opacity: .45; }
-    .countdown { position: fixed; z-index: 6; inset: 0; display: none; place-items: center; background: rgba(2,9,7,.16); color: var(--mint); font: 700 clamp(80px, 22vw, 200px) "Space Grotesk", sans-serif; text-shadow: 0 10px 50px #000; pointer-events: none; }
+    .countdown { position: fixed; z-index: 6; inset: 0; display: none; place-items: center; background: transparent; color: var(--mint); font: 700 clamp(80px, 22vw, 200px) "Space Grotesk", sans-serif; text-shadow: 0 10px 50px #000; pointer-events: none; }
     .countdown.active { display: grid; animation: pop .35s both; }
     @keyframes pop { from { opacity: 0; transform: scale(1.5); } to { opacity: 1; transform: scale(1); } }
     .overlay { position: fixed; z-index: 7; inset: 0; display: none; place-items: center; padding: 20px; background: rgba(3,12,9,.72); backdrop-filter: blur(8px); }
@@ -210,7 +215,7 @@
       .brand-name { font-size: 14px; }
       .brand-sub { font-size: 9px; letter-spacing: .1em; }
       .top-coins { padding: 8px 11px; font-size: 12px; }
-      .live-track-map { width: 128px; margin: 7px 0 0 42px; }
+      .live-track-map { width: 128px; left: 14px; }
       #splashScreen { padding: 20px; }
       .splash-art { margin-bottom: 20px; border-radius: 15px; }
       .menu-layout, .split, .garage-grid { grid-template-columns: 1fr; }
@@ -238,14 +243,17 @@
       .track-actions { flex-direction: column; align-items: stretch; }
       .track-actions .btn { width: 100%; }
       .track-actions .permission-note { text-align: center; }
-      .hud-top { top: 160px; right: 60px; left: 12px; justify-content: center; gap: 6px; transform: none; }
-      .hud-chip { padding: 8px 9px; font-size: 11px; }
-      .hud-pause { top: 160px; right: 12px; width: 38px; height: 38px; }
+      .hud-top { top: 72px; left: 14px; gap: 14px; }
+      .hud-metric { min-width: 94px; padding-left: 8px; }
+      .hud-progress { width: 100px; }
+      .hud-value { font-size: 23px; }
+      .hud-label { font-size: 7px; }
+      .hud-pause { top: 68px; right: 14px; width: 36px; height: 36px; }
       .hud-bottom { right: 12px; left: 12px; }
-      .boost { top: 208px; right: 12px; min-height: 38px; padding: 0 10px; font-size: 11px; }
+      .boost { top: 120px; right: 14px; min-height: 34px; padding: 0 12px; font-size: 10px; }
     }
-    @media (max-width: 560px) {
-      .live-track-map { position: fixed; left: 14px; bottom: calc(max(20px, env(safe-area-inset-bottom)) + clamp(72px, 13vw, 106px) + 12px); margin: 0; }
+    @media (pointer: coarse) {
+      .live-track-map { bottom: calc(max(20px, env(safe-area-inset-bottom)) + clamp(72px, 13vw, 106px) + 12px); }
     }
     @media (max-width: 380px) {
       .topbar { padding: 8px 10px; }
@@ -255,11 +263,13 @@
       .brand-sub { font-size: 8px; letter-spacing: .07em; }
       .top-coins { padding: 6px 9px; font-size: 10px; }
       .live-track-map { width: 112px; left: 10px; }
-      .hud-top, .hud-pause { top: 142px; }
-      .hud-top { right: 56px; left: 10px; gap: 5px; }
-      .hud-chip { padding: 7px 8px; font-size: 10px; }
-      .hud-pause { right: 10px; }
-      .boost { top: 190px; right: 10px; min-height: 38px; padding: 0 9px; font-size: 10px; }
+      .hud-top { top: 66px; left: 10px; gap: 10px; }
+      .hud-metric { min-width: 82px; padding-left: 7px; }
+      .hud-progress { width: 88px; }
+      .hud-value { font-size: 21px; }
+      .hud-value small { font-size: 8px; }
+      .hud-pause { top: 64px; right: 10px; width: 34px; height: 34px; }
+      .boost { top: 112px; right: 10px; min-height: 34px; padding: 0 9px; font-size: 9px; }
     }
     @media (max-height: 740px) and (min-width: 761px) {
       .screen { padding-top: 75px; padding-bottom: 18px; }
@@ -388,7 +398,17 @@
     </section>
 
     <div class="race-hud" id="raceHud">
-      <div class="hud-top"><div class="hud-chip">LAP <span id="progressText">0%</span></div><div class="hud-chip">SPEED <span id="speedText">0</span> km/h</div></div>
+      <div class="hud-top">
+        <div class="hud-metric hud-progress">
+          <span class="hud-label">TRACK PROGRESS</span>
+          <strong class="hud-value" id="progressText">0%</strong>
+          <span class="hud-meter" aria-hidden="true"><i class="hud-meter-fill" id="progressFill"></i></span>
+        </div>
+        <div class="hud-metric hud-speed">
+          <span class="hud-label">SPEED</span>
+          <strong class="hud-value"><span id="speedText">0</span><small>KM/H</small></strong>
+        </div>
+      </div>
       <button class="hud-pause" id="pauseBtn" aria-label="Pause race"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg></button>
       <button class="boost" id="boostBtn">✦ FLY BOOST · 25 COINS</button>
       <div class="hud-bottom" id="touchControls" hidden>
@@ -1203,6 +1223,9 @@
         scene.add(remoteCar);
       }
       race.progress = 0; race.speed = 0; race.lateral = -1.7; race.flyTime = 0; race.flyY = 0; race.aiProgress = 0; race.curbContact = false; race.curbHits = 0; race.elapsed = 0; race.started = false;
+      $("progressText").textContent = "0%";
+      $("progressFill").style.width = "0%";
+      $("speedText").textContent = "0";
       const start = getTrackPoint(0, race.lateral);
       race.position.copy(start.position);
       race.heading = Math.atan2(-start.tangent.x, -start.tangent.z);
@@ -1644,7 +1667,9 @@
         }
         if (race.progress >= 1) finishRace(multiplayer ? true : race.progress >= race.aiProgress);
         else if (!multiplayer && race.aiProgress >= 1) finishRace(false);
-        $("progressText").textContent = `${Math.min(100, Math.floor(race.progress * 100))}%`;
+        const progressPercent = Math.min(100, Math.floor(race.progress * 100));
+        $("progressText").textContent = `${progressPercent}%`;
+        $("progressFill").style.width = `${progressPercent}%`;
         $("speedText").textContent = Math.round(race.speed * 3.6).toString();
         $("boostBtn").disabled = state.coins < 25 || race.flyTime > 0;
         if (multiplayer && Math.floor(performance.now() / 100) !== Math.floor((performance.now() - dt * 1000) / 100)) {
