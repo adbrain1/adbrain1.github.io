@@ -386,6 +386,7 @@
     const SAVE_STORAGE_KEY = "raceRushSave";
     const LEGACY_SAVE_STORAGE_KEY = "coinRallySave";
     const ROAD_HALF_WIDTH = 10.7 / 2;
+    const AI_MIN_PROGRESS_RATE = .012;
     const $ = (id) => document.getElementById(id);
     const state = loadState();
     let activeScreen = "splashScreen";
@@ -1345,9 +1346,9 @@
           if (race.flyTime === 0) { race.flyY = 0; $("boostBtn").disabled = state.coins < 25; }
         }
         if (!multiplayer) {
-          const playerRate = Math.max(race.speed / trackLength, .004);
-          const gap = race.progress - race.aiProgress - .05;
-          const aiRate = THREE.MathUtils.clamp(playerRate * .88 + gap * .22, .004, playerRate * 1.12);
+          const playerRate = Math.max(race.speed / trackLength, AI_MIN_PROGRESS_RATE);
+          const gap = race.progress - race.aiProgress - .02;
+          const aiRate = THREE.MathUtils.clamp(playerRate * .98 + gap * .22, AI_MIN_PROGRESS_RATE, playerRate * 1.15);
           race.aiProgress = Math.min(1, race.aiProgress + aiRate * dt);
         }
         if (race.progress >= 1) finishRace(multiplayer ? true : race.progress >= race.aiProgress);
