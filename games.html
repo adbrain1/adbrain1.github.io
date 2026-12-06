@@ -28,18 +28,84 @@
     .games-card .eyebrow { align-self: center; }
     .games-card p { margin: 0 auto; }
 
-    .games-list {
+    .race-rush-banner {
+      position: relative;
+      isolation: isolate;
       display: flex;
-      flex-wrap: wrap;
-      gap: 18px;
-      justify-content: center;
-      margin-top: 10px;
+      align-items: flex-end;
       width: 100%;
-    }
-    /* Reuse the site's .trip-btn look, just make it work as a link */
-    .games-list .trip-btn {
+      min-height: 340px;
+      padding: clamp(24px, 5vw, 48px);
+      overflow: hidden;
+      border: 3px solid var(--accent);
+      border-radius: 24px;
+      background:
+        linear-gradient(90deg, rgba(14, 8, 29, .96) 0%, rgba(14, 8, 29, .78) 44%, rgba(14, 8, 29, .12) 100%),
+        url("./assets/images/coin-rally-race-rush.jpeg") center 68% / cover no-repeat;
+      color: #fff;
+      text-align: left;
       text-decoration: none;
+      box-shadow: 8px 8px 0 #000;
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+    .race-rush-banner:hover,
+    .race-rush-banner:focus-visible {
+      transform: translateY(-5px);
+      box-shadow: 10px 13px 0 #000;
+    }
+    .race-rush-copy {
+      max-width: 470px;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, .8);
+    }
+    .race-rush-kicker {
+      display: inline-block;
+      margin-bottom: 12px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #170c22;
+      font: 700 .8rem 'Nunito', sans-serif;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      text-shadow: none;
+    }
+    .race-rush-title {
       margin: 0;
+      color: #fff;
+      font: 800 clamp(2.5rem, 8vw, 5rem)/.95 'Fredoka', sans-serif;
+      letter-spacing: .04em;
+      text-shadow: 3px 4px 0 #a91079, 0 5px 18px rgba(0, 0, 0, .8);
+    }
+    .race-rush-copy p {
+      margin: 14px 0 22px;
+      color: #fff;
+      font-size: clamp(1rem, 2.5vw, 1.2rem);
+    }
+    .race-rush-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 20px;
+      border: 2px solid #fff;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #170c22;
+      font: 700 1rem 'Fredoka', sans-serif;
+      text-shadow: none;
+    }
+    .race-rush-cta span {
+      font-size: 1.35rem;
+      transition: transform .2s ease;
+    }
+    .race-rush-banner:hover .race-rush-cta span,
+    .race-rush-banner:focus-visible .race-rush-cta span {
+      transform: translateX(4px);
+    }
+    @media (max-width: 600px) {
+      .race-rush-banner {
+        min-height: 300px;
+        background-position: 62% center;
+      }
     }
   </style>
 </head>
@@ -53,7 +119,7 @@
     <a href="index.html" class="menu-item">Home</a>
     <a href="stories.html" class="menu-item">My Stories</a>
     <a href="learning.html" class="menu-item">Fun Learning</a>
-    <a href="games.html" class="menu-item">My Games</a>
+    <a href="https://www.rafaytravelsworldwide.com/games.html" class="menu-item">My Games</a>
     <a href="chat.html" class="menu-item">Chat</a>
     <a href="about.html" class="menu-item">About Me</a>
   </div>
@@ -78,30 +144,16 @@
   <div class="learning-card games-card">
     <div class="eyebrow">My Games</div>
     <h1>🎮 Play my games!</h1>
-    <p>I’ve made <strong>3 games</strong> so far. Tap one to start playing!</p>
+    <p>Pick your car, hit the track, and race your way to victory!</p>
 
-    <div class="games-list">
-      <!-- ===== GAME: copy one block to add another game later ===== -->
-      <a href="moving-the-sprite.html" class="trip-btn">
-        <span class="btn-id">1</span>
-        <span class="btn-text">🟢 Moving the Sprite Game</span>
-      </a>
-      <!-- ===== END GAME ===== -->
-
-      <!-- ===== GAME ===== -->
-      <a href="flappy-bird.html" class="trip-btn">
-        <span class="btn-id">2</span>
-        <span class="btn-text">🐤 Flappy Bird Game</span>
-      </a>
-      <!-- ===== END GAME ===== -->
-
-      <!-- ===== GAME ===== -->
-      <a href="race-rush.html" class="trip-btn">
-        <span class="btn-id">3</span>
-        <span class="btn-text">🏎️ Coin Rally 3D Racing</span>
-      </a>
-      <!-- ===== END GAME ===== -->
-    </div>
+    <a class="race-rush-banner" href="https://www.rafaytravelsworldwide.com/race-rush.html" aria-label="Play Race Rush: start your engines">
+      <div class="race-rush-copy">
+        <span class="race-rush-kicker">Featured game</span>
+        <h2 class="race-rush-title">RACE RUSH</h2>
+        <p>Drive fast, collect coins, upgrade your ride, and become the champion.</p>
+        <span class="race-rush-cta">Start your engines <span aria-hidden="true">→</span></span>
+      </div>
+    </a>
   </div>
 
   <script>
