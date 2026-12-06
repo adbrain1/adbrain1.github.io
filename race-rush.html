@@ -157,7 +157,7 @@
     .race-hud, .race-hud * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     .pedal { width: clamp(84px, 16vw, 134px); height: clamp(72px, 13vw, 106px); border: 1px solid rgba(255,255,255,.2); border-radius: 22px; background: rgba(10,24,19,.85); pointer-events: auto; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; font-weight: 800; }
     .pedal small { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; }
-    .pedal.accelerate { border-color: rgba(255,216,76,.62); background: rgba(91,48,38,.88); }
+    .pedal.accelerate { border-color: rgba(255,216,76,.62); background: rgba(91,48,38,.88); font-size: clamp(9px, 2.1vw, 11px); letter-spacing: -.02em; white-space: nowrap; }
     .boost { position: absolute; top: 136px; right: 20px; min-height: 44px; padding: 0 15px; border: 1px solid rgba(255,154,87,.55); border-radius: 14px; background: rgba(87,48,25,.86); color: #ffd1ae; pointer-events: auto; cursor: pointer; font-size: 12px; font-weight: 800; }
     .boost:disabled { opacity: .45; }
     .countdown { position: fixed; z-index: 6; inset: 0; display: none; place-items: center; background: rgba(2,9,7,.16); color: var(--mint); font: 700 clamp(80px, 22vw, 200px) "Space Grotesk", sans-serif; text-shadow: 0 10px 50px #000; pointer-events: none; }
@@ -560,7 +560,7 @@
       const trim = makeMaterial("#18201f", { roughness: .7, metalness: .2 });
       const chrome = makeMaterial("#aebbb4", { metalness: .85, roughness: .2 });
       const headlightMat = new THREE.MeshBasicMaterial({ color: "#e9fff0" });
-      const tailMat = new THREE.MeshBasicMaterial({ color: "#ff3b32" });
+      const tailMat = new THREE.MeshBasicMaterial({ color: "#7d1616" });
       const addBox = (parent, w, h, d, material, x, y, z, bevel = false) => {
         const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
         mesh.position.set(x, y, z);
@@ -679,6 +679,7 @@
         label.position.set(-width / 2 - .02, 1.35, .42); label.rotation.y = -Math.PI / 2; group.add(label);
       }
       group.userData.wheels = wheels;
+      group.userData.brakeLightMaterial = tailMat;
       group.userData.basePaint = bodyMaterial;
       group.userData.dimensions = { width, long };
       return group;
@@ -1299,6 +1300,7 @@
     function maxSpeed() { return 23 + (Number(state.upgrades[selectedCar]) || 0) * 4; }
     function updateRace(dt) {
       if (!raceGroup || !trackCurve) return;
+      raceGroup.userData.brakeLightMaterial.color.set(input.brake && raceRunning && !paused ? "#ff241a" : "#7d1616");
       if (raceRunning && !paused && !raceFinished) {
         const throttle = input.accelerate ? 1 : 0;
         const braking = input.brake ? 1 : 0;
