@@ -524,13 +524,30 @@
     let raceFinished = false;
     let countdownTimer = null;
     let lastFrame = 0;
+    let nextFrameTime = 0;
     let toastTimer = null;
     let dragState = null;
+    let animationFrameId = null;
+    let renderDirty = true;
     const FLY_BOOST_SPEED_BONUS = 12;
     const FLY_BOOST_SPEED_FADE_SECONDS = .8;
+    const TARGET_FRAME_INTERVAL = 1000 / 60;
     const input = { accelerate: false, brake: false, steer: 0, tilt: 0, tiltEnabled: false };
     const race = { progress: 0, speed: 0, lateral: 0, lateralVelocity: 0, steer: 0, heading: 0, bodyRoll: 0, suspensionPhase: 0, position: new THREE.Vector3(), flyTime: 0, flyY: 0, boostFade: 0, aiProgress: 0, curbContact: false, curbHits: 0, elapsed: 0, started: false };
+    const raceForwardScratch = new THREE.Vector3();
+    const raceRightScratch = new THREE.Vector3();
+    const nextRacePositionScratch = new THREE.Vector3();
+    const projectionOffsetScratch = new THREE.Vector3();
+    const cameraBehindScratch = new THREE.Vector3();
+    const cameraTargetScratch = new THREE.Vector3();
+    const cameraLookAtScratch = new THREE.Vector3();
     const touchControlsEnabled = window.matchMedia("(pointer: coarse)").matches;
+    const deviceMemory = Number(navigator.deviceMemory) || 0;
+    const hardwareConcurrency = Number(navigator.hardwareConcurrency) || 0;
+    const lowPowerDevice = (deviceMemory > 0 && deviceMemory <= 4) || (hardwareConcurrency > 0 && hardwareConcurrency <= 4);
+    const pixelRatioCap = lowPowerDevice ? 1.25 : touchControlsEnabled ? 1.5 : 1.75;
+    const shadowMapResolution = lowPowerDevice || touchControlsEnabled ? 1024 : 2048;
+    const bloomStrength = lowPowerDevice ? .62 : touchControlsEnabled ? .7 : .8;
     const tiltInputDevice = touchControlsEnabled;
     let tiltCenter = null;
     let tiltListenerAttached = false;
@@ -586,6 +603,26 @@
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
     }
+    function shouldAnimateScene() {
+      return (activeScreen === "raceScreen" && raceRunning && !paused && !raceFinished) ||
+        ((activeScreen === "showroomScreen" || activeScreen === "garageScreen") && Boolean(previewGroup));
+    }
+    function requestSceneRender() {
+      renderDirty = true;
+      if (animationFrameId === null && !document.hidden) animationFrameId = requestAnimationFrame(animate);
+    }
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        if (animationFrameId !== null) cancelAnimationFrame(animationFrameId);
+        animationFrameId = null;
+        lastFrame = 0;
+        nextFrameTime = 0;
+        return;
+      }
+      lastFrame = 0;
+      nextFrameTime = 0;
+      requestSceneRender();
+    });
     function setScreen(screenId) {
       activeScreen = screenId;
       window.scrollTo(0, 0);
@@ -598,12 +635,11 @@
       if (screenId === "showroomScreen") renderShowroom();
       if (screenId === "garageScreen") renderGarage();
       if (screenId === "tracksScreen") renderTrackCards();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-      composer.setSize(window.innerWidth, window.innerHeight);
+      requestSceneRender();
     }
 
     const renderer = new THREE.WebGLRenderer({ canvas: $("world"), antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioCap));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -619,14 +655,14 @@
     composer.setPixelRatio(renderer.getPixelRatio());
     composer.setSize(window.innerWidth, window.innerHeight);
     composer.addPass(new RenderPass(scene, camera));
-    composer.addPass(new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), .8, .4, .85));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), bloomStrength, .4, .85));
     composer.addPass(new OutputPass());
     const hemisphereLight = new THREE.HemisphereLight("#d9f7e3", "#283329", 2.1);
     scene.add(hemisphereLight);
     const keyLight = new THREE.DirectionalLight("#fff1d2", 3);
     keyLight.position.set(-5, 12, 8);
     keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.mapSize.set(shadowMapResolution, shadowMapResolution);
     keyLight.shadow.camera.left = -60;
     keyLight.shadow.camera.right = 60;
     keyLight.shadow.camera.top = 60;
@@ -653,6 +689,7 @@
         texture.dispose();
         pmremGenerator.dispose();
       }
+      requestSceneRender();
     }, undefined, (error) => {
       pmremGenerator.dispose();
       console.error("Could not load the Race Rush HDR environment:", error);
@@ -679,9 +716,10 @@
     let remoteCar = null;
     let trackCurve = null;
     let trackLength = 1;
+    const TRACK_PROJECTION_SAMPLE_COUNT = 720;
+    let trackProjectionSamples = [];
     let liveTrackMapTransform = null;
     let raceSceneGroup = null;
-    let chevrons = [];
     let activeTrackIndex = -1;
     let dhaLandmarkTextures = null;
     let dhaLandmarkLoadPromise = null;
@@ -1024,19 +1062,21 @@
       let nearestProgress = previousProgress;
       let nearestDistanceSq = Infinity;
       const samples = 48;
+      const sampleCount = trackProjectionSamples.length - 1;
       for (let i = 0; i <= samples; i++) {
         const progress = start + (end - start) * i / samples;
-        const point = trackCurve.getPointAt(progress);
+        const sampleIndex = Math.round(progress * sampleCount);
+        const point = trackProjectionSamples[sampleIndex];
         const dx = position.x - point.x;
         const dz = position.z - point.z;
         const distanceSq = dx * dx + dz * dz;
         if (distanceSq < nearestDistanceSq) {
-          nearestProgress = progress;
+          nearestProgress = sampleIndex / sampleCount;
           nearestDistanceSq = distanceSq;
         }
       }
       const at = getTrackPoint(nearestProgress);
-      const offset = new THREE.Vector3(position.x - at.position.x, 0, position.z - at.position.z);
+      const offset = projectionOffsetScratch.set(position.x - at.position.x, 0, position.z - at.position.z);
       return {
         progress: nearestDistanceSq <= 8.5 * 8.5 ? nearestProgress : previousProgress,
         lateral: offset.dot(at.normal)
@@ -1217,10 +1257,10 @@
       texture.colorSpace = THREE.SRGBColorSpace;
       return texture;
     }
-    function addLandmarkPart(parent, geometry, material, x, y, z) {
+    function addLandmarkPart(parent, geometry, material, x, y, z, castShadow = true) {
       const mesh = new THREE.Mesh(geometry, material);
       mesh.position.set(x, y, z);
-      mesh.castShadow = true;
+      mesh.castShadow = castShadow;
       mesh.receiveShadow = true;
       parent.add(mesh);
       return mesh;
@@ -1251,14 +1291,15 @@
       const bandMaterial = new THREE.MeshStandardMaterial({ color: "#c5bd9f", roughness: .42, metalness: .42 });
       addLandmarkPart(building, new THREE.BoxGeometry(podiumWidth, podiumHeight, podiumDepth), podiumMaterial, 0, podiumHeight / 2, 0);
       addLandmarkPart(building, new THREE.BoxGeometry(podiumWidth + 1, .7, podiumDepth + 1), roofMaterial, 0, podiumHeight + .35, 0);
-      addLandmarkPart(building, new THREE.BoxGeometry(28, .65, .12), bandMaterial, 0, 5.8, podiumDepth / 2 + .08);
+      addLandmarkPart(building, new THREE.BoxGeometry(28, .65, .12), bandMaterial, 0, 5.8, podiumDepth / 2 + .08, false);
       addLandmarkPhoto(building, texture, 10.4, 7.8, 4.1, podiumDepth / 2 + .09);
 
-      const towerPositions = [-8, 0, 8];
-      const towerHeights = [37, 45, 40];
-      towerPositions.forEach((x, index) => {
-        const height = towerHeights[index];
-        const radius = index === 1 ? 3.5 : 3.25;
+      const towers = [
+        { x: -8, height: 37, radius: 3.25 },
+        { x: 0, height: 45, radius: 3.5 },
+        { x: 8, height: 40, radius: 3.25 }
+      ];
+      towers.forEach(({ x, height, radius }) => {
         const tower = addLandmarkPart(
           building,
           new THREE.CylinderGeometry(radius * .9, radius, height, 24),
@@ -1266,15 +1307,30 @@
           x, podiumHeight + height / 2, 0
         );
         tower.rotation.y = Math.PI / 24;
-        for (let floor = 1; floor < height / 2.8; floor++) {
-          const ring = new THREE.Mesh(new THREE.TorusGeometry(radius * .94, .1, 5, 24), bandMaterial);
-          ring.rotation.x = Math.PI / 2;
-          ring.position.set(x, podiumHeight + floor * 2.8, 0);
-          ring.castShadow = true;
-          building.add(ring);
-        }
       });
-      addLandmarkNameplate(building, "Centaurus Islamabad", 21, podiumHeight + towerHeights[1] + 1.8, podiumDepth / 2 + .3);
+      [3.25, 3.5].forEach((radius) => {
+        const matchingTowers = towers.filter((tower) => tower.radius === radius);
+        const instanceCount = matchingTowers.reduce((total, tower) => total + Math.ceil(tower.height / 2.8) - 1, 0);
+        const rings = new THREE.InstancedMesh(
+          new THREE.TorusGeometry(radius * .94, .1, 5, 24),
+          bandMaterial,
+          instanceCount
+        );
+        const transform = new THREE.Object3D();
+        let instanceIndex = 0;
+        matchingTowers.forEach((tower) => {
+          for (let floor = 1; floor < tower.height / 2.8; floor++) {
+            transform.position.set(tower.x, podiumHeight + floor * 2.8, 0);
+            transform.rotation.set(Math.PI / 2, 0, 0);
+            transform.updateMatrix();
+            rings.setMatrixAt(instanceIndex++, transform.matrix);
+          }
+        });
+        rings.instanceMatrix.needsUpdate = true;
+        rings.receiveShadow = true;
+        building.add(rings);
+      });
+      addLandmarkNameplate(building, "Centaurus Islamabad", 21, podiumHeight + 45 + 1.8, podiumDepth / 2 + .3);
     }
     function buildDWatsonLandmark(building, texture) {
       const width = 21, depth = 12, height = 13;
@@ -1284,11 +1340,19 @@
       addLandmarkPart(building, new THREE.BoxGeometry(width, height, depth), wallMaterial, 0, height / 2, 0);
       addLandmarkPart(building, new THREE.BoxGeometry(width + 1, .9, depth + .4), redMaterial, 0, height - .3, 0);
       addLandmarkPart(building, new THREE.BoxGeometry(2.2, height + .6, .35), redMaterial, 8.7, height / 2, depth / 2 + .2);
+      const windowInstances = new THREE.InstancedMesh(new THREE.BoxGeometry(2.6, 2.5, .12), glassMaterial, 9);
+      const windowTransform = new THREE.Object3D();
+      let windowIndex = 0;
       [-8, -4.8, 4.8].forEach((x) => {
         [2.4, 6.4, 10.2].forEach((y) => {
-          addLandmarkPart(building, new THREE.BoxGeometry(2.6, 2.5, .12), glassMaterial, x, y, depth / 2 + .12);
+          windowTransform.position.set(x, y, depth / 2 + .12);
+          windowTransform.updateMatrix();
+          windowInstances.setMatrixAt(windowIndex++, windowTransform.matrix);
         });
       });
+      windowInstances.instanceMatrix.needsUpdate = true;
+      windowInstances.receiveShadow = true;
+      building.add(windowInstances);
       addLandmarkPhoto(building, texture, 7.9, 11.9, 6.45, depth / 2 + .2);
       addLandmarkNameplate(building, "D Watson DHA Phase 1", 15.5, height + 1.5, depth / 2 + .3);
     }
@@ -1303,8 +1367,8 @@
       [9.15, 7.65, 6.05].forEach((z, index) => {
         const tierWidth = [30.5, 27.5, 24][index];
         const tierY = [6.8, 12.35, 16.95][index];
-        addLandmarkPart(building, new THREE.BoxGeometry(tierWidth, .3, .45), trim, 0, tierY, z);
-        addLandmarkPart(building, new THREE.BoxGeometry(tierWidth - 1.2, 1.45, .16), glass, 0, tierY - 1.05, z + .08);
+        addLandmarkPart(building, new THREE.BoxGeometry(tierWidth, .3, .45), trim, 0, tierY, z, false);
+        addLandmarkPart(building, new THREE.BoxGeometry(tierWidth - 1.2, 1.45, .16), glass, 0, tierY - 1.05, z + .08, false);
       });
       addLandmarkPhoto(building, texture, 7.8, 11.7, 7.5, baseDepth / 2 + .12);
       addLandmarkNameplate(building, "Giga Mall", 16, 18.4, baseDepth / 2 + .25);
@@ -1331,6 +1395,7 @@
         dhaLandmarksGroup.add(building);
       });
       raceSceneGroup.add(dhaLandmarksGroup);
+      requestSceneRender();
     }
     function loadDhaLandmarkTextures() {
       if (dhaLandmarkLoadPromise) return dhaLandmarkLoadPromise;
@@ -1358,6 +1423,10 @@
       const raw = tracks[index].points.map(([x, z]) => new THREE.Vector3(x, 0, z));
       trackCurve = new THREE.CatmullRomCurve3(raw, false, "catmullrom", .3);
       trackLength = trackCurve.getLength();
+      trackProjectionSamples = Array.from(
+        { length: TRACK_PROJECTION_SAMPLE_COUNT + 1 },
+        (_, index) => trackCurve.getPointAt(index / TRACK_PROJECTION_SAMPLE_COUNT)
+      );
       drawLiveTrackMapBase(index);
       const theme = trackEnvironments[index];
       applyEnvironment(theme);
@@ -1370,16 +1439,20 @@
       raceSceneGroup.add(createRibbon([], 11.1, new THREE.MeshStandardMaterial({ color: theme.roadEdge, roughness: .95 }), 0));
       raceSceneGroup.add(createRibbon([], 10.7, new THREE.MeshStandardMaterial({ color: theme.road, roughness: .92 }), .035));
       raceSceneGroup.add(createRibbon([], .15, new THREE.MeshBasicMaterial({ color: theme.line }), .055));
-      chevrons = [];
+      const chevronCount = Math.ceil((.99 - .045) / .055);
+      const arrowMaterial = new THREE.MeshBasicMaterial({ color: theme.arrow, transparent: true, opacity: .82 });
+      const arrowInstances = new THREE.InstancedMesh(new THREE.ConeGeometry(.5, 1.35, 3), arrowMaterial, chevronCount);
+      const arrowTransform = new THREE.Object3D();
+      let arrowIndex = 0;
       for (let i = .045; i < .99; i += .055) {
         const at = getTrackPoint(i, 0, .085);
-        const arrow = new THREE.Mesh(new THREE.ConeGeometry(.5, 1.35, 3), new THREE.MeshBasicMaterial({ color: theme.arrow }));
-        arrow.rotation.x = Math.PI / 2;
-        arrow.rotation.y = Math.atan2(at.tangent.x, at.tangent.z);
-        arrow.position.copy(at.position);
-        arrow.material.transparent = true; arrow.material.opacity = .82;
-        raceSceneGroup.add(arrow); chevrons.push(arrow);
+        arrowTransform.position.copy(at.position);
+        arrowTransform.rotation.set(Math.PI / 2, Math.atan2(at.tangent.x, at.tangent.z), 0);
+        arrowTransform.updateMatrix();
+        arrowInstances.setMatrixAt(arrowIndex++, arrowTransform.matrix);
       }
+      arrowInstances.instanceMatrix.needsUpdate = true;
+      raceSceneGroup.add(arrowInstances);
       const start = getTrackPoint(0, 0, .1);
       const line = new THREE.Mesh(new THREE.BoxGeometry(11, .06, .6), new THREE.MeshBasicMaterial({ color: "#f6f5dc" }));
       line.position.copy(start.position); line.rotation.y = Math.atan2(start.tangent.x, start.tangent.z); raceSceneGroup.add(line);
@@ -1389,6 +1462,13 @@
         if (dhaLandmarkTextures) addDhaLandmarks();
         else loadDhaLandmarkTextures();
       }
+      const barrierPostInstances = new THREE.InstancedMesh(
+        new THREE.BoxGeometry(.2, .6, .2),
+        makeMaterial(theme.barrier),
+        30
+      );
+      const postTransform = new THREE.Object3D();
+      let postIndex = 0;
       for (let side of [-1, 1]) {
         const barrierPoints = [];
         for (let i = 0; i <= 180; i += 2) {
@@ -1403,9 +1483,28 @@
         barrier.castShadow = true; raceSceneGroup.add(barrier);
         for (let i = 6; i < 180; i += 12) {
           const p = barrierCurve.getPointAt(i / 180);
-          const post = new THREE.Mesh(new THREE.BoxGeometry(.2, .6, .2), makeMaterial(theme.barrier));
-          post.position.set(p.x, .1, p.z); raceSceneGroup.add(post);
+          postTransform.position.set(p.x, .1, p.z);
+          postTransform.updateMatrix();
+          barrierPostInstances.setMatrixAt(postIndex++, postTransform.matrix);
         }
+      }
+      barrierPostInstances.instanceMatrix.needsUpdate = true;
+      raceSceneGroup.add(barrierPostInstances);
+      let cityBuildingInstances = null;
+      let cityLightInstances = null;
+      const cityTransform = new THREE.Object3D();
+      const lightTransform = new THREE.Object3D();
+      if (index === 0) {
+        cityBuildingInstances = new THREE.InstancedMesh(
+          new THREE.BoxGeometry(1, 1, 1),
+          makeMaterial(theme.building, { metalness: .4, roughness: .55, emissive: theme.glow, emissiveIntensity: .16 }),
+          36
+        );
+        cityLightInstances = new THREE.InstancedMesh(
+          new THREE.BoxGeometry(1, 1, 1),
+          new THREE.MeshBasicMaterial({ color: theme.glow }),
+          36
+        );
       }
       for (let i = 0; i < 36; i++) {
         const progress = (i + .5) / 36;
@@ -1415,11 +1514,27 @@
         const scenery = new THREE.Group();
         if (index === 0) {
           const width = 3 + (i % 3) * 1.2, height = 11 + (i % 6) * 3, depth = 3.5 + (i % 2);
-          const tower = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), makeMaterial(theme.building, { metalness: .4, roughness: .55, emissive: theme.glow, emissiveIntensity: .16 }));
-          tower.position.y = height / 2; scenery.add(tower);
-          const lightStrip = new THREE.Mesh(new THREE.BoxGeometry(.14, height * .72, .08), new THREE.MeshBasicMaterial({ color: theme.glow }));
-          lightStrip.position.set(0, height / 2, -depth / 2 - .05); scenery.add(lightStrip);
-          scenery.rotation.y = Math.atan2(side * normal.x, side * normal.z);
+          const offset = 13 + (i % 4) * 2;
+          const buildingX = at.x + normal.x * side * offset;
+          const buildingZ = at.z + normal.z * side * offset;
+          const rotation = Math.atan2(side * normal.x, side * normal.z);
+          cityTransform.position.set(buildingX, height / 2, buildingZ);
+          cityTransform.rotation.set(0, rotation, 0);
+          cityTransform.scale.set(width, height, depth);
+          cityTransform.updateMatrix();
+          cityBuildingInstances.setMatrixAt(i, cityTransform.matrix);
+
+          const lightOffsetZ = -depth / 2 - .05;
+          lightTransform.position.set(
+            buildingX + Math.sin(rotation) * lightOffsetZ,
+            height / 2,
+            buildingZ + Math.cos(rotation) * lightOffsetZ
+          );
+          lightTransform.rotation.set(0, rotation, 0);
+          lightTransform.scale.set(.14, height * .72, .08);
+          lightTransform.updateMatrix();
+          cityLightInstances.setMatrixAt(i, lightTransform.matrix);
+          continue;
         } else if (index === 1) {
           const height = 6 + (i % 5) * 2, radius = 1.8 + (i % 3) * .45;
           const rock = new THREE.Mesh(new THREE.ConeGeometry(radius, height, 5), makeMaterial(i % 2 ? theme.rock : theme.rockLight, { roughness: .95 }));
@@ -1437,7 +1552,12 @@
         scenery.position.set(at.x + normal.x * side * (13 + (i % 4) * 2), 0, at.z + normal.z * side * (13 + (i % 4) * 2));
         raceSceneGroup.add(scenery);
       }
-      camera.far = 600;
+      if (cityBuildingInstances && cityLightInstances) {
+        cityBuildingInstances.instanceMatrix.needsUpdate = true;
+        cityLightInstances.instanceMatrix.needsUpdate = true;
+        raceSceneGroup.add(cityBuildingInstances, cityLightInstances);
+      }
+      camera.far = 360;
     }
     function placeCarOnTrack(carGroup, progress, lateral, flyY = 0, dt = 0) {
       const at = getTrackPoint(progress, lateral, .44 + flyY);
@@ -1504,6 +1624,7 @@
             raceRunning = true; race.started = true;
             clearTimeout(countdownTimer);
             setTimeout(() => el.classList.remove("active"), 350);
+            requestSceneRender();
             return;
           }
         }
@@ -1855,10 +1976,12 @@
     $("pauseBtn").addEventListener("click", () => {
       paused = true; raceRunning = false; clearTimeout(countdownTimer);
       $("pauseOverlay").classList.add("active"); $("countdown").classList.remove("active");
+      requestSceneRender();
     });
     $("resumeBtn").addEventListener("click", () => {
       $("pauseOverlay").classList.remove("active"); paused = false;
     if (!race.started) countdown(); else { raceRunning = true; }
+      requestSceneRender();
     });
     $("restartBtn").addEventListener("click", resetRace);
     $("resultRestartBtn").addEventListener("click", resetRace);
@@ -1906,9 +2029,11 @@
         race.suspensionPhase += dt * (2.5 + race.speed * .42);
         const targetBodyRoll = race.steer * speedRatio * .075;
         race.bodyRoll += (targetBodyRoll - race.bodyRoll) * Math.min(1, dt * 7);
-        const forward = new THREE.Vector3(-Math.sin(race.heading), 0, -Math.cos(race.heading));
-        const vehicleRight = new THREE.Vector3(Math.cos(race.heading), 0, -Math.sin(race.heading));
-        const nextPosition = race.position.clone().addScaledVector(forward, race.speed * dt).addScaledVector(vehicleRight, race.lateralVelocity * dt);
+        const forward = raceForwardScratch.set(-Math.sin(race.heading), 0, -Math.cos(race.heading));
+        const vehicleRight = raceRightScratch.set(Math.cos(race.heading), 0, -Math.sin(race.heading));
+        const nextPosition = nextRacePositionScratch.copy(race.position)
+          .addScaledVector(forward, race.speed * dt)
+          .addScaledVector(vehicleRight, race.lateralVelocity * dt);
         const trackPosition = projectToTrack(nextPosition, race.progress);
         const trackNormal = getTrackPoint(trackPosition.progress).normal;
         const dimensions = raceGroup.userData.dimensions;
@@ -1969,17 +2094,34 @@
       placePlayerCar(wheelDelta);
       if (!multiplayer && remoteCar) placeCarOnTrack(remoteCar, Math.min(race.aiProgress, .999), 1.7, 0, wheelDelta);
       drawLiveTrackMap();
-      const forward = new THREE.Vector3(-Math.sin(race.heading), 0, -Math.cos(race.heading));
-      const behind = race.position.clone().addScaledVector(forward, -10);
-      const targetCamera = new THREE.Vector3(behind.x, 7 + race.flyY * .38, behind.z);
+      const forward = raceForwardScratch.set(-Math.sin(race.heading), 0, -Math.cos(race.heading));
+      const behind = cameraBehindScratch.copy(race.position).addScaledVector(forward, -10);
+      const targetCamera = cameraTargetScratch.set(behind.x, 7 + race.flyY * .38, behind.z);
       camera.position.lerp(targetCamera, 1 - Math.exp(-dt * 3));
-      const lookAt = race.position.clone().addScaledVector(forward, 8);
+      const lookAt = cameraLookAtScratch.copy(race.position).addScaledVector(forward, 8);
       camera.lookAt(lookAt.x, lookAt.y + 1, lookAt.z);
     }
     function animate(now = 0) {
-      requestAnimationFrame(animate);
+      animationFrameId = null;
+      if (document.hidden) {
+        lastFrame = 0;
+        nextFrameTime = 0;
+        renderDirty = true;
+        return;
+      }
+      if (!shouldAnimateScene() && !renderDirty) {
+        lastFrame = 0;
+        nextFrameTime = 0;
+        return;
+      }
+      if (lastFrame && now + .5 < nextFrameTime) {
+        animationFrameId = requestAnimationFrame(animate);
+        return;
+      }
       const dt = Math.min(.05, lastFrame ? (now - lastFrame) / 1000 : .016);
       lastFrame = now;
+      nextFrameTime = nextFrameTime ? nextFrameTime + TARGET_FRAME_INTERVAL : now + TARGET_FRAME_INTERVAL;
+      if (nextFrameTime <= now) nextFrameTime = now + TARGET_FRAME_INTERVAL;
       if (activeScreen === "showroomScreen" || activeScreen === "garageScreen") {
         if (previewGroup) {
           if (activeScreen === "showroomScreen") previewGroup.rotation.y += dt * .34;
@@ -1992,11 +2134,18 @@
       }
       updateRace(dt);
       composer.render();
+      renderDirty = false;
+      if (shouldAnimateScene()) animationFrameId = requestAnimationFrame(animate);
+      else {
+        lastFrame = 0;
+        nextFrameTime = 0;
+      }
     }
-    requestAnimationFrame(animate);
+    requestSceneRender();
     window.addEventListener("resize", () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); composer.setSize(window.innerWidth, window.innerHeight);
+      requestSceneRender();
     });
     document.querySelectorAll("[data-screen]").forEach((button) => button.addEventListener("click", () => setScreen(button.dataset.screen)));
     $("onePlayerBtn").addEventListener("click", () => startWithSelectedMode(false));
