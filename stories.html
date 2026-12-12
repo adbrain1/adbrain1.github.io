@@ -28,8 +28,9 @@
         #storyEditorSection {
             display: none; flex-direction: column; width: 100%; max-width: 900px;
             margin: 100px auto 20px auto; background: #fff; border-radius: 15px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.2); overflow: hidden; border: 2px solid #2e0249;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2); border: 2px solid #2e0249;
         }
+        .editor-sticky-header { position: sticky; top: 0; z-index: 10; overflow: hidden; border-radius: 13px 13px 0 0; }
         .editor-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; background: #2e0249; color: white; }
         .editor-header h2 { margin: 0; font-family: 'Fredoka', sans-serif; font-size: 1.2rem; }
         .editor-toolbar { background: #f8f9fa; padding: 10px; border-bottom: 2px solid #eee; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
@@ -37,7 +38,10 @@
         #editorCanvas { flex: 1; padding: 25px; min-height: 500px; outline: none; background: white !important; color: #222 !important; font-family: 'Nunito', sans-serif; font-size: 1.2rem; text-align: left; }
         #editorCanvas:empty:before { content: "Start writing..."; color: #bbb; }
         .save-status { font-size: 0.7rem; color: #666; margin-left: auto; font-style: italic; }
-        @media (max-width: 768px) { #storyEditorSection { margin-top: 110px; width: 95%; } }
+        @media (max-width: 768px) {
+            #storyEditorSection { margin-top: 110px; width: 95%; }
+            .editor-sticky-header { top: 76px; }
+        }
     </style>
 </head>
 
@@ -100,28 +104,30 @@
         </div>
 
         <div id="storyEditorSection">
-            <div class="editor-header">
-                <h2>✍️ My Adventure Story</h2>
-                <button class="back-btn" onclick="closeEditor()" style="background:#ff4757; border:none; color:white; padding:5px 15px; border-radius:20px; cursor:pointer; font-weight:bold;">Close & Save</button>
-            </div>
-            <div class="editor-toolbar">
-                <button class="editor-btn" onclick="formatText('undo')">↩️ Undo</button>
-                <button class="editor-btn" onclick="formatText('bold')"><b>B</b></button>
-                <button class="editor-btn" onclick="formatText('italic')"><i>I</i></button>
-                <button class="editor-btn" onclick="formatText('underline')"><u>U</u></button>
-                <button class="editor-btn" onclick="formatText('justifyLeft')">Left</button>
-                <button class="editor-btn" onclick="formatText('justifyCenter')">Center</button>
-                <button class="editor-btn" onclick="formatText('justifyRight')">Right</button>
-                <select class="editor-btn" onchange="formatText('fontSize', this.value); this.selectedIndex=0;">
-                    <option value="" selected disabled>Size</option>
-                    <option value="3">Small</option>
-                    <option value="5">Normal</option>
-                    <option value="7">Huge</option>
-                </select>
-                <input type="color" onchange="formatText('foreColor', this.value)" style="width:30px; height:30px; border:none; cursor:pointer;">
-                <button class="editor-btn" onclick="formatText('hiliteColor', 'yellow')" style="background:yellow;">🖍️</button>
-                <button class="editor-btn" onclick="formatText('removeFormat')">🧹 Clear</button>
-                <span id="saveStatus" class="save-status">Ready</span>
+            <div class="editor-sticky-header">
+                <div class="editor-header">
+                    <h2>✍️ My Adventure Story</h2>
+                    <button class="back-btn" onclick="closeEditor()" style="background:#ff4757; border:none; color:white; padding:5px 15px; border-radius:20px; cursor:pointer; font-weight:bold;">Close & Save</button>
+                </div>
+                <div class="editor-toolbar">
+                    <button class="editor-btn" onclick="formatText('undo')">↩️ Undo</button>
+                    <button class="editor-btn" onclick="formatText('bold')"><b>B</b></button>
+                    <button class="editor-btn" onclick="formatText('italic')"><i>I</i></button>
+                    <button class="editor-btn" onclick="formatText('underline')"><u>U</u></button>
+                    <button class="editor-btn" onclick="formatText('justifyLeft')">Left</button>
+                    <button class="editor-btn" onclick="formatText('justifyCenter')">Center</button>
+                    <button class="editor-btn" onclick="formatText('justifyRight')">Right</button>
+                    <select class="editor-btn" onchange="formatText('fontSize', this.value); this.selectedIndex=0;">
+                        <option value="" selected disabled>Size</option>
+                        <option value="3">Small</option>
+                        <option value="5">Normal</option>
+                        <option value="7">Huge</option>
+                    </select>
+                    <input type="color" onchange="formatText('foreColor', this.value)" style="width:30px; height:30px; border:none; cursor:pointer;">
+                    <button class="editor-btn" onclick="formatText('hiliteColor', 'yellow')" style="background:yellow;">🖍️</button>
+                    <button class="editor-btn" onclick="formatText('removeFormat')">🧹 Clear</button>
+                    <span id="saveStatus" class="save-status">Ready</span>
+                </div>
             </div>
             <div id="editorCanvas" contenteditable="true" spellcheck="true"></div>
         </div>
