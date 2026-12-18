@@ -1,0 +1,56 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$roomCode": {
+        ".read": "auth != null",
+        ".write": "auth != null && ((!data.exists() && !newData.child('guestId').exists() && newData.child('hostId').val() === auth.uid && newData.child('status').val() === 'waiting' && newData.child('players').child(auth.uid).exists()) || (data.exists() && auth.uid === data.child('hostId').val() && !newData.exists()))",
+        ".validate": "newData.hasChildren(['hostId', 'status', 'createdAt', 'players']) && newData.child('hostId').isString() && newData.child('status').isString() && newData.child('createdAt').isNumber() && newData.child('players').child(newData.child('hostId').val()).exists() && (!newData.child('guestId').exists() || (newData.child('guestId').isString() && newData.child('guestId').val() !== newData.child('hostId').val() && newData.child('players').child(newData.child('guestId').val()).exists()))",
+        "$other": {
+          ".validate": "$other === 'hostId' || $other === 'guestId' || $other === 'status' || $other === 'createdAt' || $other === 'trackIndex' || $other === 'startedAt' || $other === 'restartAt' || $other === 'winner' || $other === 'players'"
+        },
+        "hostId": {
+          ".validate": "newData.isString() && (!data.exists() || newData.val() === data.val())"
+        },
+        "guestId": {
+          ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid && auth.uid !== root.child('rooms').child($roomCode).child('hostId').val() && root.child('rooms').child($roomCode).child('status').val() === 'waiting' && root.child('rooms').child($roomCode).child('players').child(root.child('rooms').child($roomCode).child('hostId').val()).exists()) || (data.val() === auth.uid && !newData.exists() && auth.uid !== root.child('rooms').child($roomCode).child('hostId').val()))",
+          ".validate": "newData.isString() && (!data.exists() || newData.val() === data.val())"
+        },
+        "status": {
+          ".write": "auth != null && (data.parent().child('hostId').val() === auth.uid || data.parent().child('guestId').val() === auth.uid)",
+          ".validate": "newData.isString() && (newData.val() === 'waiting' || newData.val() === 'racing' || newData.val() === 'finished')"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber() && (!data.exists() || newData.val() === data.val())"
+        },
+        "trackIndex": {
+          ".write": "auth != null && (data.parent().child('hostId').val() === auth.uid || data.parent().child('guestId').val() === auth.uid)",
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 20"
+        },
+        "startedAt": {
+          ".write": "auth != null && (data.parent().child('hostId').val() === auth.uid || data.parent().child('guestId').val() === auth.uid)",
+          ".validate": "newData.isNumber()"
+        },
+        "restartAt": {
+          ".write": "auth != null && (data.parent().child('hostId').val() === auth.uid || data.parent().child('guestId').val() === auth.uid)",
+          ".validate": "newData.isNumber()"
+        },
+        "winner": {
+          ".write": "auth != null && (data.parent().child('hostId').val() === auth.uid || data.parent().child('guestId').val() === auth.uid)",
+          ".validate": "newData.isString() && data.parent().child('players').child(newData.val()).exists()"
+        },
+        "players": {
+          "$playerId": {
+            ".read": "auth != null && auth.uid === $playerId && (data.exists() || (root.child('rooms').child($roomCode).child('status').val() === 'waiting' && (root.child('rooms').child($roomCode).child('guestId').val() === auth.uid || (!root.child('rooms').child($roomCode).child('guestId').exists() && auth.uid !== root.child('rooms').child($roomCode).child('hostId').val()))))",
+            ".write": "auth != null && auth.uid === $playerId && (data.exists() ? (newData.exists() ? (auth.uid === root.child('rooms').child($roomCode).child('hostId').val() || auth.uid === root.child('rooms').child($roomCode).child('guestId').val()) : auth.uid === root.child('rooms').child($roomCode).child('guestId').val()) : (auth.uid === root.child('rooms').child($roomCode).child('guestId').val() && root.child('rooms').child($roomCode).child('status').val() === 'waiting'))",
+            ".validate": "($playerId === newData.parent().parent().child('hostId').val() || $playerId === newData.parent().parent().child('guestId').val()) && newData.hasChildren(['joinedAt', 'carIndex', 'progress', 'x', 'y', 'z', 'rotation', 'lateral', 'flying']) && newData.child('joinedAt').isNumber() && newData.child('carIndex').isNumber() && newData.child('progress').isNumber() && newData.child('progress').val() >= 0 && newData.child('progress').val() <= 1 && newData.child('x').isNumber() && newData.child('y').isNumber() && newData.child('z').isNumber() && newData.child('rotation').isNumber() && newData.child('lateral').isNumber() && newData.child('flying').isBoolean()",
+            "$field": {
+              ".validate": "($field === 'joinedAt' && newData.isNumber()) || ($field === 'carIndex' && newData.isNumber() && newData.val() >= 0 && newData.val() <= 100) || ($field === 'progress' && newData.isNumber() && newData.val() >= 0 && newData.val() <= 1) || (($field === 'x' || $field === 'y' || $field === 'z' || $field === 'rotation' || $field === 'lateral') && newData.isNumber()) || ($field === 'flying' && newData.isBoolean()) || ($field === 'speed' && newData.isNumber() && newData.val() >= 0 && newData.val() <= 100) || ($field === 'name' && newData.isString()) || ($field === 'status' && newData.isString() && newData.val() === 'racing')"
+            }
+          }
+        }
+      }
+    }
+  }
+}

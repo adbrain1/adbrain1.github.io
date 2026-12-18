@@ -331,12 +331,12 @@
 
     <section class="screen" id="roomsScreen">
       <div class="screen-inner glass panel">
-        <div class="panel-head"><div><div class="eyebrow">Race together</div><h2>2 Player Rooms</h2><p class="muted">Create a room and share its four-digit code, or join a friend's room.</p></div><button class="btn ghost small" data-screen="menuScreen">← Menu</button></div>
+        <div class="panel-head"><div><div class="eyebrow">Race together</div><h2>2 Player Rooms</h2><p class="muted">Create a room and share its eight-digit code, or join a friend's room.</p></div><button class="btn ghost small" data-screen="menuScreen">← Menu</button></div>
         <div class="room-options">
-          <article class="glass room-card"><div class="eyebrow">Player 1</div><h3>Create a room</h3><p class="muted">A private room is made for you. Keep this page open while your friend joins.</p><button class="btn" id="createRoomBtn">Create Room</button><div class="error-note" id="createRoomError"></div><div id="createdRoom" hidden><p class="muted">Share this code with Player 2:</p><div class="room-code" id="roomCode"></div><p class="permission-note">Waiting for the other racer…</p></div></article>
-          <article class="glass room-card"><div class="eyebrow">Player 2</div><h3>Join a room</h3><p class="muted">Enter the four-digit code from the room host.</p><input class="field" id="joinCode" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="Four digit room code"><button class="btn secondary" id="joinRoomBtn">Join Room</button><div class="error-note" id="joinRoomError"></div></article>
+          <article class="glass room-card"><div class="eyebrow">Player 1</div><h3>Create a room</h3><p class="muted">A room is made for you. Keep this page open while your friend joins.</p><button class="btn" id="createRoomBtn">Create Room</button><div class="error-note" id="createRoomError"></div><div id="createdRoom" hidden><p class="muted">Share this code with Player 2:</p><div class="room-code" id="roomCode"></div><p class="permission-note">Waiting for the other racer…</p></div></article>
+          <article class="glass room-card"><div class="eyebrow">Player 2</div><h3>Join a room</h3><p class="muted">Enter the eight-digit code from the room host.</p><input class="field" id="joinCode" inputmode="numeric" maxlength="8" placeholder="00000000" aria-label="Eight digit room code"><button class="btn secondary" id="joinRoomBtn">Join Room</button><div class="error-note" id="joinRoomError"></div></article>
         </div>
-        <p class="permission-note" style="margin:18px 0 0">Multiplayer uses Firebase Realtime Database. Add your project settings to the marked <code>firebaseConfig</code> in this page before creating or joining rooms.</p>
+        <p class="permission-note" style="margin:18px 0 0">Multiplayer uses Firebase Anonymous Authentication and Realtime Database. Configure the marked <code>firebaseConfig</code> and deploy <code>database.rules.json</code> from this site's Firebase project.</p>
       </div>
     </section>
 
@@ -446,15 +446,15 @@
   </main>
 
   <script type="module">
-    // Paste your Firebase project's web app settings here to enable multiplayer.
+    // Copy these values from the dedicated Race Rush Firebase web app.
     const firebaseConfig = {
-      apiKey: "",
-      authDomain: "",
-      databaseURL: "",
-      projectId: "",
-      storageBucket: "",
-      messagingSenderId: "",
-      appId: ""
+      apiKey: "AIzaSyASodId1cHPxP_8bmNsY3jwetfAcQpLviM",
+      authDomain: "race-rush-b97ee.firebaseapp.com",
+      databaseURL: "https://race-rush-b97ee-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "race-rush-b97ee",
+      storageBucket: "race-rush-b97ee.firebasestorage.app",
+      messagingSenderId: "751760948022",
+      appId: "1:751760948022:web:2a79b252820226262a5197"
     };
 
     import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
@@ -513,8 +513,10 @@
     let selectedTrack = 0;
     let multiplayer = false;
     let roomCode = "";
-    let playerId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+    let playerId = null;
+    let isRoomHost = false;
     let database = null;
+    let disconnectRegistrations = [];
     let roomRef = null;
     let roomListener = null;
     let handledRestartAt = 0;
@@ -1659,7 +1661,7 @@
       const seconds = (time % 60).toFixed(2).padStart(5, "0");
       return `${minutes}:${seconds}`;
     }
-    function finishRace(won) {
+    function finishRace(won, publishResult = true) {
       if (raceFinished) return;
       raceFinished = true; raceRunning = false; input.accelerate = false; input.brake = false;
       input.steer = 0; swipePointerId = null; document.body.classList.remove("race-active");
@@ -1708,7 +1710,10 @@
       $("resultOverlay").classList.add("active");
       $("raceHud").classList.remove("active");
       if (playerFinished) confetti();
-      if (multiplayer) syncRoom({ status: "finished", winner: won ? playerId : "opponent" });
+      if (multiplayer && publishResult) {
+        writeRoomMetadata({ winner: won ? playerId : otherPlayer?.id || null, status: "finished" })
+          .catch((error) => showToast(`Couldn't publish the race result: ${error.message}`));
+      }
     }
     function confetti() {
       const colors = ["#ffd84c", "#ff704d", "#7edcff", "#f35b74", "#c39aff"];
@@ -1721,19 +1726,51 @@
     }
 
     function firebaseConfigured() {
-      return Boolean(firebaseConfig.apiKey && firebaseConfig.databaseURL && firebaseConfig.projectId && firebaseConfig.appId);
+      return Boolean(firebaseConfig.apiKey && firebaseConfig.authDomain && firebaseConfig.databaseURL && firebaseConfig.projectId && firebaseConfig.appId);
     }
+    let firebaseApp = null;
+    let firebaseInitPromise = null;
     async function initDatabase() {
       if (!firebaseConfigured()) throw new Error("Multiplayer isn't configured yet. Add your Firebase web app settings to firebaseConfig in race-rush.html.");
-      const [{ initializeApp }, { getDatabase, ref, update, onValue, runTransaction, onDisconnect, remove }] = await Promise.all([
-        import("https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js"),
-        import("https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js")
-      ]);
-      const app = initializeApp(firebaseConfig, "race-rush");
-      database = getDatabase(app);
-      return { ref, update, onValue, runTransaction, onDisconnect, remove };
+      if (!firebaseInitPromise) {
+        firebaseInitPromise = (async () => {
+          const [{ initializeApp }, { getAuth, signInAnonymously }, { getDatabase, ref, update, onValue, runTransaction, onDisconnect, remove }] = await Promise.all([
+            import("https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js"),
+            import("https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js"),
+            import("https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js")
+          ]);
+          firebaseApp = firebaseApp || initializeApp(firebaseConfig, "race-rush");
+          const credential = await signInAnonymously(getAuth(firebaseApp));
+          playerId = credential.user.uid;
+          database = getDatabase(firebaseApp);
+          return { ref, update, onValue, runTransaction, onDisconnect, remove };
+        })().catch((error) => {
+          firebaseInitPromise = null;
+          throw error;
+        });
+      }
+      return firebaseInitPromise;
     }
     let firebaseApi = null;
+    function createPlayerRecord() {
+      return { joinedAt: Date.now(), carIndex: 0, progress: 0, x: 0, y: 0, z: 0, rotation: 0, lateral: 0, flying: false };
+    }
+    function createRoomCode() {
+      const random = new Uint32Array(1);
+      crypto.getRandomValues(random);
+      return String(10000000 + (random[0] % 90000000));
+    }
+    async function registerDisconnectCleanup(ref) {
+      const registration = firebaseApi.onDisconnect(ref);
+      await registration.remove();
+      disconnectRegistrations.push(registration);
+    }
+    async function writeRoomMetadata(values) {
+      if (!roomRef || !firebaseApi) return;
+      for (const [key, value] of Object.entries(values)) {
+        await firebaseApi.update(firebaseApi.ref(database, `rooms/${roomCode}/${key}`), value);
+      }
+    }
     async function createRoom() {
       const errorEl = $("createRoomError"); errorEl.textContent = "";
       $("createRoomBtn").disabled = true;
@@ -1742,19 +1779,20 @@
         let code = "";
         let created = false;
         for (let attempt = 0; attempt < 8 && !created; attempt++) {
-          code = String(Math.floor(1000 + Math.random() * 9000));
+          code = createRoomCode();
           const candidate = firebaseApi.ref(database, `rooms/${code}`);
           const result = await firebaseApi.runTransaction(candidate, (current) => current === null ? {
+            hostId: playerId,
             status: "waiting",
             createdAt: Date.now(),
-            players: { [playerId]: { joinedAt: Date.now(), carIndex: 0, progress: 0, x: 0, y: 0, z: 0, rotation: 0, flying: false } }
+            players: { [playerId]: createPlayerRecord() }
           } : undefined);
           created = result.committed;
         }
         if (!created) throw new Error("Couldn't reserve a unique room code. Please try again.");
-        roomCode = code; roomRef = firebaseApi.ref(database, `rooms/${roomCode}`);
+        roomCode = code; roomRef = firebaseApi.ref(database, `rooms/${roomCode}`); isRoomHost = true;
         $("roomCode").textContent = roomCode; $("createdRoom").hidden = false;
-        firebaseApi.onDisconnect(firebaseApi.ref(database, `rooms/${roomCode}/players/${playerId}`)).remove().catch((error) => {
+        await registerDisconnectCleanup(roomRef).catch((error) => {
           console.error("Could not register room disconnect cleanup:", error);
           showToast(`Room cleanup warning: ${error.message}`);
         });
@@ -1767,20 +1805,39 @@
     async function joinRoom() {
       const errorEl = $("joinRoomError"); errorEl.textContent = "";
       const code = $("joinCode").value.trim();
-      if (!/^\d{4}$/.test(code)) { errorEl.textContent = "Enter a valid four-digit room code."; return; }
+      if (!/^\d{8}$/.test(code)) { errorEl.textContent = "Enter a valid eight-digit room code."; return; }
       $("joinRoomBtn").disabled = true;
       try {
         firebaseApi = firebaseApi || await initDatabase();
         const ref = firebaseApi.ref(database, `rooms/${code}`);
-        const result = await firebaseApi.runTransaction(ref, (room) => {
-          if (!room || room.status !== "waiting" || Object.keys(room.players || {}).length >= 2) return;
-          room.players = room.players || {};
-          room.players[playerId] = { joinedAt: Date.now(), carIndex: 0, progress: 0, x: 0, y: 0, z: 0, rotation: 0, flying: false };
-          room.status = "selecting";
-          return room;
-        });
-        if (!result.committed) throw new Error("Room not found, already full, or no longer waiting.");
-        roomCode = code; roomRef = ref; listenToRoom();
+        const playerRef = firebaseApi.ref(database, `rooms/${code}/players/${playerId}`);
+        const guestIdRef = firebaseApi.ref(database, `rooms/${code}/guestId`);
+        const reservation = await firebaseApi.runTransaction(guestIdRef, (current) => current === null ? playerId : undefined);
+        if (!reservation.committed) throw new Error("Room not found, already full, or no longer waiting.");
+        roomCode = code; roomRef = ref; isRoomHost = false;
+        let playerCreated = false;
+        try {
+          await registerDisconnectCleanup(guestIdRef);
+          const result = await firebaseApi.runTransaction(playerRef, (current) => current === null ? createPlayerRecord() : undefined);
+          if (!result.committed) throw new Error("Couldn't add your player to that room.");
+          playerCreated = true;
+          await registerDisconnectCleanup(playerRef);
+        } catch (error) {
+          for (const registration of disconnectRegistrations) {
+            try { await registration.cancel(); }
+            catch (cancelError) { console.error("Could not cancel room disconnect cleanup:", cancelError); }
+          }
+          disconnectRegistrations = [];
+          if (playerCreated) {
+            try { await firebaseApi.remove(playerRef); }
+            catch (cleanupError) { console.error("Could not remove the incomplete room player:", cleanupError); }
+          }
+          try { await firebaseApi.remove(guestIdRef); }
+          catch (cleanupError) { console.error("Could not release the room reservation:", cleanupError); }
+          roomRef = null; roomCode = ""; isRoomHost = false;
+          throw error;
+        }
+        listenToRoom();
         showToast(`Joined room ${code}.`);
       } catch (error) {
         errorEl.textContent = error.message || "Couldn't join that room.";
@@ -1792,15 +1849,16 @@
         const room = snapshot.val();
         if (!room) {
           if (multiplayer && activeScreen !== "menuScreen") showToast("The room has closed.");
-          disconnectRoom(); return;
+          disconnectRoom(true); return;
         }
+        isRoomHost = room.hostId === playerId;
         const players = Object.entries(room.players || {}).filter(([id]) => id !== playerId);
-        otherPlayer = players[0]?.[1] || null;
+        otherPlayer = players[0] ? { id: players[0][0], ...players[0][1] } : null;
         if (otherPlayer && activeScreen === "roomsScreen") {
           multiplayer = true;
           setScreen("showroomScreen");
           showToast("Both racers connected. Pick your cars!");
-          syncRoom({ status: "selecting", carIndex: selectedCar });
+          syncRoom({ carIndex: selectedCar });
         }
         const restartAt = Number(room.restartAt) || 0;
         if (room.status === "racing" && activeScreen !== "menuScreen" && otherPlayer && restartAt && restartAt !== handledRestartAt) {
@@ -1813,7 +1871,7 @@
           setScreen("tracksScreen");
           beginRace();
         }
-        if (room.status === "finished" && !raceFinished && raceGroup) finishRace(room.winner !== playerId);
+        if (room.status === "finished" && !raceFinished && raceGroup) finishRace(room.winner === playerId, false);
         if (otherPlayer && remoteCar && trackCurve && typeof otherPlayer.progress === "number") {
           const remoteProgress = THREE.MathUtils.clamp(otherPlayer.progress, 0, .999);
           const at = getTrackPoint(remoteProgress, Number(otherPlayer.lateral) || 1.7, .45 + (Number(otherPlayer.y) || 0));
@@ -1831,15 +1889,24 @@
       try { await firebaseApi.update(firebaseApi.ref(database, `rooms/${roomCode}/players/${playerId}`), values); }
       catch (error) { console.error("Realtime room update failed:", error); showToast(`Couldn't sync the race: ${error.message}`); }
     }
-    async function disconnectRoom() {
+    async function disconnectRoom(skipCleanup = false) {
       if (roomListener) { roomListener(); roomListener = null; }
       if (remoteUnsubscribe) { remoteUnsubscribe(); remoteUnsubscribe = null; }
-      if (roomRef && firebaseApi) {
+      for (const registration of disconnectRegistrations) {
+        try { await registration.cancel(); }
+        catch (error) { console.error("Could not cancel room disconnect cleanup:", error); }
+      }
+      disconnectRegistrations = [];
+      if (!skipCleanup && roomRef && firebaseApi) {
         try {
-          await firebaseApi.remove(firebaseApi.ref(database, `rooms/${roomCode}/players/${playerId}`));
+          if (isRoomHost) await firebaseApi.remove(roomRef);
+          else {
+            await firebaseApi.remove(firebaseApi.ref(database, `rooms/${roomCode}/players/${playerId}`));
+            await firebaseApi.remove(firebaseApi.ref(database, `rooms/${roomCode}/guestId`));
+          }
         } catch (error) { console.error("Could not leave multiplayer room:", error); }
       }
-      roomRef = null; roomCode = ""; otherPlayer = null;
+      roomRef = null; roomCode = ""; otherPlayer = null; isRoomHost = false;
     }
     async function startMultiplayerRace() {
       if (!multiplayer || !roomRef || !otherPlayer) return showToast("Wait for both racers to join first.");
@@ -1847,7 +1914,7 @@
         await firebaseApi.update(firebaseApi.ref(database, `rooms/${roomCode}/players/${playerId}`), {
           carIndex: selectedCar, name: state.names[selectedCar] || "", status: "racing"
         });
-        await firebaseApi.update(roomRef, { status: "racing", trackIndex: selectedTrack, startedAt: Date.now() });
+        await writeRoomMetadata({ trackIndex: selectedTrack, startedAt: Date.now(), status: "racing" });
         if (!raceGroup) beginRace();
       } catch (error) { showToast(`Couldn't start multiplayer race: ${error.message}`); }
     }
@@ -1856,7 +1923,8 @@
         const restartAt = Math.max(Date.now(), handledRestartAt + 1);
         handledRestartAt = restartAt;
         try {
-          await firebaseApi.update(roomRef, { status: "racing", trackIndex: selectedTrack, startedAt: restartAt, restartAt, winner: null });
+          await firebaseApi.remove(firebaseApi.ref(database, `rooms/${roomCode}/winner`));
+          await writeRoomMetadata({ restartAt, trackIndex: selectedTrack, startedAt: restartAt, status: "racing" });
           await firebaseApi.update(firebaseApi.ref(database, `rooms/${roomCode}/players/${playerId}`), {
             status: "racing", progress: 0, speed: 0, x: 0, y: 0, z: 0, rotation: 0, lateral: 0, flying: false,
             carIndex: selectedCar, name: state.names[selectedCar] || ""
@@ -2196,7 +2264,7 @@
     });
     $("createRoomBtn").addEventListener("click", createRoom);
     $("joinRoomBtn").addEventListener("click", joinRoom);
-    $("joinCode").addEventListener("input", (event) => { event.target.value = event.target.value.replace(/\D/g, "").slice(0, 4); });
+    $("joinCode").addEventListener("input", (event) => { event.target.value = event.target.value.replace(/\D/g, "").slice(0, 8); });
     $("openTrophies").addEventListener("click", (event) => { event.preventDefault(); returnFromTrophies = "menuScreen"; setScreen("trophyScreen"); });
     $("resultTrophyBtn").addEventListener("click", () => { $("resultOverlay").classList.remove("active"); returnFromTrophies = "result"; setScreen("trophyScreen"); });
     $("trophyBackBtn").addEventListener("click", () => {
