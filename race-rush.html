@@ -334,7 +334,7 @@
           <a class="trophy-link" href="#" id="openTrophies">🏆 Trophy Room <span class="badge" id="trophyBadge">0</span></a>
           <button class="btn" id="onePlayerBtn">🏁 &nbsp;1 Player - Play Now</button>
           <button class="btn secondary" id="twoPlayerBtn">👥 &nbsp;Multiplayer Online</button>
-          <p class="muted" style="margin:12px 0 0;text-align:center;font-size:12px">Play time, routes, and race results appear on the public family dashboard.</p>
+          <p class="muted" style="margin:12px 0 0;text-align:center;font-size:12px">Saving a racer name starts activity tracking. Your name and results appear on the public family dashboard.</p>
           <a class="muted" href="games.html" style="display:block;margin-top:15px;text-align:center;text-decoration:none;font-size:12px">← Back to all games</a>
         </div>
       </div>
@@ -366,10 +366,10 @@
           <div class="glass info-card">
             <div class="eyebrow">Your balance</div><div class="balance-large">🟡 <span id="showroomBalance">0</span> Coins</div>
             <div class="price-line"><span id="carStatus">Unlocked</span><strong id="carPrice">FREE</strong></div>
-            <div class="multiplayer-name-field" id="multiplayerNameField" hidden>
+            <div class="multiplayer-name-field" id="playerNameField">
               <label for="playerNameInput">Your racer name</label>
               <input class="field" id="playerNameInput" type="text" maxlength="16" autocomplete="nickname" placeholder="Enter your name">
-              <p class="permission-note">Your name appears in the countdown and live map.</p>
+              <p class="permission-note">Saving your name starts play tracking and shows it on the dashboard. In multiplayer, it also appears on the map.</p>
             </div>
             <button class="btn" id="carActionBtn">Go to Garage</button>
             <button class="btn secondary" id="customNameBtn" hidden>✍️ Write Name on Car · 10,000 Coins</button>
@@ -992,7 +992,7 @@
     }
     function renderShowroom() {
       const car = cars[selectedCar];
-      $("multiplayerNameField").hidden = !multiplayer;
+      $("playerNameField").hidden = false;
       $("playerNameInput").value = state.playerName;
       $("carName").textContent = car.name;
       $("carClass").textContent = car.type;
@@ -1751,7 +1751,7 @@
       }
       else { roomCode = ""; otherPlayer = null; setScreen("showroomScreen"); }
       playStatsPendingEvents = [];
-      void startPlayStatsSession();
+      if (state.playerName.trim()) void startPlayStatsSession();
     }
     function formatRaceTime(time) {
       const minutes = Math.floor(time / 60).toString().padStart(2, "0");
@@ -1881,17 +1881,23 @@
       if (playStatsSession) persistPlayStats(playStatsSession, {});
     }
     async function startPlayStatsSession() {
-      if (playStatsSession || playStatsStartPromise) return;
+      if (playStatsSession || playStatsStartPromise || !state.playerName.trim()) return;
       const requestId = ++playStatsRequestId;
       playStatsStartPromise = (async () => {
         try {
           firebaseApi = await initDatabase();
+          if (requestId !== playStatsRequestId || activeScreen === "menuScreen" || !state.playerName.trim()) {
+            playStatsPendingEvents = [];
+            return;
+          }
           const random = new Uint32Array(2);
           crypto.getRandomValues(random);
           const sessionId = `${Date.now().toString(36)}-${random[0].toString(36)}${random[1].toString(36)}`;
           const sessionRef = firebaseApi.ref(database, `playStats/${playerId}/sessions/${sessionId}`);
           const now = Date.now();
+          const playerName = state.playerName.trim().slice(0, 16);
           const initialData = {
+            playerName,
             startedAt: now,
             lastActivityAt: now,
             activeSeconds: 0,
@@ -1903,16 +1909,19 @@
             bestMedal: 0
           };
           await firebaseApi.set(sessionRef, initialData);
-          if (requestId !== playStatsRequestId || activeScreen === "menuScreen") {
+          if (requestId !== playStatsRequestId || activeScreen === "menuScreen" || !state.playerName.trim()) {
             await firebaseApi.update(sessionRef, { endedAt: Date.now(), lastActivityAt: Date.now() });
             return;
           }
+          const currentName = state.playerName.trim().slice(0, 16);
+          if (currentName !== playerName) await firebaseApi.update(sessionRef, { playerName: currentName });
           const session = {
             ref: sessionRef,
             activeSeconds: 0,
             lastTickAt: performance.now(),
             clockActive: false,
             errorShown: false,
+            playerName: currentName,
             racesStarted: 0,
             racesCompleted: 0,
             trackCounts: [0, 0, 0],
@@ -2286,6 +2295,15 @@
       state.playerName = name;
       saveState();
       updateRacerNameLabels();
+      if (name) {
+        if (playStatsSession) persistPlayStats(playStatsSession, { playerName: name });
+        else void startPlayStatsSession();
+      } else if (playStatsSession) {
+        void endPlayStatsSession();
+      } else if (playStatsStartPromise) {
+        playStatsRequestId++;
+        playStatsPendingEvents = [];
+      }
       if (multiplayer && roomRef) await syncRoom({ playerName: name });
     }
     async function disconnectRoom(skipCleanup = false) {

@@ -49,6 +49,8 @@
     .brand { display: flex; align-items: center; gap: 11px; font-size: 13px; font-weight: 900; letter-spacing: .13em; }
     .brand-mark { display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid rgba(111, 218, 255, .4); border-radius: 12px; color: var(--cyan); background: rgba(65, 164, 220, .12); font-size: 19px; }
     .top-links { display: flex; flex-wrap: wrap; gap: 18px; color: var(--muted); font-size: 13px; }
+    .sound-toggle { min-height: 36px; padding: 7px 11px; border-color: rgba(115, 214, 255, .26); color: #cdeeff; background: rgba(50, 106, 151, .2); font-size: 12px; }
+    .sound-toggle[aria-pressed="true"] { border-color: rgba(100, 231, 165, .4); color: #9af4c5; background: rgba(48, 139, 94, .2); }
     .eyebrow { color: var(--cyan); font-size: 10px; font-weight: 900; letter-spacing: .18em; text-transform: uppercase; }
     h1 { margin: 8px 0 9px; font-size: clamp(31px, 6vw, 52px); line-height: 1; letter-spacing: -.05em; }
     h2 { margin: 0; font-size: 19px; letter-spacing: -.02em; }
@@ -56,6 +58,7 @@
     .hero-copy { max-width: 720px; }
     .intro { margin: 0; color: #a9b8d2; font-size: 14px; line-height: 1.65; }
     .public-note { max-width: 300px; padding: 12px 14px; border: 1px solid rgba(255, 190, 103, .33); border-radius: 13px; color: #f2d5a5; background: rgba(110, 75, 28, .18); font-size: 12px; line-height: 1.5; }
+    .live-alert { margin: -8px 0 16px; padding: 12px 15px; border: 1px solid rgba(102, 220, 255, .34); border-radius: 12px; color: #d7f6ff; background: rgba(43, 119, 160, .19); font-size: 13px; }
     .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin: 20px 0; }
     .metric, .card {
       border: 1px solid var(--line);
@@ -131,6 +134,7 @@
         <a href="#chatPresence">Chat presence</a>
         <a href="#gameActivity">Race Rush activity</a>
         <a href="chat-app.html">Open chat</a>
+        <button class="sound-toggle" id="soundToggle" type="button" aria-pressed="false">🔇 Enable sound alerts</button>
       </div>
     </nav>
 
@@ -138,15 +142,16 @@
       <div class="hero-copy">
         <div class="eyebrow">Live overview</div>
         <h1>Family activity</h1>
-        <p class="intro">A live view of chat availability and Race Rush play activity, gathered from their separate Firebase projects.</p>
+        <p class="intro">A live view of chat availability and Race Rush play activity, gathered from their separate Firebase projects. Click “Enable sound alerts” to hear when someone comes online or a race begins.</p>
       </div>
-      <aside class="public-note"><strong>Public dashboard</strong><br>Anyone who can open this website can see chat usernames and presence times, plus Race Rush activity.</aside>
+      <aside class="public-note"><strong>Public dashboard</strong><br>Anyone who can open this website can see chat usernames and presence times, plus racer names and Race Rush activity.</aside>
     </header>
+    <div class="live-alert hidden" id="liveAlert" role="status" aria-live="polite"></div>
 
     <section class="grid" aria-label="Overview">
       <article class="metric"><span class="metric-label">Chat users online</span><strong id="onlineTotal">—</strong><span class="metric-foot" id="chatUpdated">Connecting to chat…</span></article>
       <article class="metric"><span class="metric-label">Known chat users</span><strong id="chatUserTotal">—</strong><span class="metric-foot">Accounts with presence history</span></article>
-      <article class="metric"><span class="metric-label">Race Rush players</span><strong id="gamePlayerTotal">—</strong><span class="metric-foot">Anonymous browser IDs</span></article>
+      <article class="metric"><span class="metric-label">Race Rush players</span><strong id="gamePlayerTotal">—</strong><span class="metric-foot">Players who have saved a name</span></article>
       <article class="metric"><span class="metric-label">Total play time</span><strong id="gamePlayTime">—</strong><span class="metric-foot" id="gameUpdated">Connecting to Race Rush…</span></article>
     </section>
 
@@ -181,7 +186,7 @@
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Anonymous player</th><th>Last played</th><th>Active time</th><th>Races started / finished</th><th>Routes played</th><th>Best medal</th></tr></thead>
+          <thead><tr><th>Racer name</th><th>Last played</th><th>Active time</th><th>Races started / finished</th><th>Routes played</th><th>Best medal</th></tr></thead>
           <tbody id="gamePlayersBody"></tbody>
         </table>
       </div>
@@ -201,7 +206,7 @@
       <p class="empty hidden" id="sessionsEmpty">Sessions will appear here after someone starts playing.</p>
     </section>
 
-    <footer class="footer">Chat presence is read from <code>online_users</code> and <code>last_seen</code> in the chat app's Firebase project. No chat messages are read. Race Rush play time is approximate: it counts while the game is visible and unpaused, and the main menu is excluded. Anonymous player IDs can differ across devices or browsers.</footer>
+    <footer class="footer">Chat presence is read from <code>online_users</code> and <code>last_seen</code> in the chat app's Firebase project. No chat messages are read. Race Rush saves the chosen racer name with approximate play time, races, routes, and medals. Time counts while the game is visible and unpaused; the main menu is excluded. Anonymous player IDs can differ across devices or browsers.</footer>
   </main>
 
   <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
@@ -232,6 +237,13 @@
     let gameData = {};
     let chatReadFailed = false;
     let gameReadFailed = false;
+    let hasInitialChatSnapshot = false;
+    let previousOnlineNames = new Set();
+    let hasInitialGameSnapshot = false;
+    let previousRaceCounts = new Map();
+    let soundEnabled = false;
+    let audioContext = null;
+    let liveAlertTimer = null;
     const $ = (id) => document.getElementById(id);
 
     function setConnection(source, state, message) {
@@ -239,6 +251,86 @@
       element.classList.toggle("live", state === "live");
       element.classList.toggle("error", state === "error");
       $(`${source}ConnectionText`).textContent = message;
+    }
+    function playActivitySound(kind) {
+      if (!soundEnabled || !audioContext) return;
+      if (audioContext.state !== "running") {
+        audioContext.resume().then(() => playActivitySound(kind)).catch((error) => console.error("Could not resume dashboard audio:", error));
+        return;
+      }
+      try {
+        const frequencies = kind === "chat" ? [740, 988] : kind === "game" ? [587, 784] : [880, 1174];
+        const now = audioContext.currentTime;
+        frequencies.forEach((frequency, index) => {
+          const startAt = now + index * .14;
+          const oscillator = audioContext.createOscillator();
+          const gain = audioContext.createGain();
+          oscillator.type = "sine";
+          oscillator.frequency.setValueAtTime(frequency, startAt);
+          gain.gain.setValueAtTime(.0001, startAt);
+          gain.gain.exponentialRampToValueAtTime(.12, startAt + .02);
+          gain.gain.exponentialRampToValueAtTime(.0001, startAt + .14);
+          oscillator.connect(gain);
+          gain.connect(audioContext.destination);
+          oscillator.start(startAt);
+          oscillator.stop(startAt + .15);
+        });
+      } catch (error) {
+        console.error("Could not play a dashboard notification:", error);
+      }
+    }
+    function announceActivity(message, soundKind) {
+      const alert = $("liveAlert");
+      alert.textContent = message;
+      alert.classList.remove("hidden");
+      clearTimeout(liveAlertTimer);
+      liveAlertTimer = setTimeout(() => alert.classList.add("hidden"), 7000);
+      if (soundKind) playActivitySound(soundKind);
+    }
+    function detectNewChatArrivals() {
+      const currentOnlineNames = new Set(Object.keys(onlineUsers).filter((name) => Boolean(onlineUsers[name])));
+      if (hasInitialChatSnapshot) {
+        const newcomers = [...currentOnlineNames].filter((name) => !previousOnlineNames.has(name));
+        if (newcomers.length) {
+          const message = newcomers.length === 1
+            ? `${newcomers[0]} came online on chat.`
+            : `${newcomers.length} people came online on chat: ${newcomers.join(", ")}.`;
+          announceActivity(message, "chat");
+        }
+      }
+      previousOnlineNames = currentOnlineNames;
+      hasInitialChatSnapshot = true;
+    }
+    function detectNewRaceStarts(data) {
+      const currentRaceCounts = new Map();
+      for (const [uid, playerData] of Object.entries(data || {})) {
+        const sessions = playerData && playerData.sessions && typeof playerData.sessions === "object" ? playerData.sessions : {};
+        for (const [sessionId, session] of Object.entries(sessions)) {
+          const key = `${uid}/${sessionId}`;
+          currentRaceCounts.set(key, {
+            count: safeNumber(session && session.racesStarted),
+            playerName: typeof (session && session.playerName) === "string" ? session.playerName.trim() : "",
+            uid
+          });
+        }
+      }
+      if (hasInitialGameSnapshot) {
+        const starters = [];
+        for (const [key, current] of currentRaceCounts) {
+          const previous = previousRaceCounts.get(key);
+          if (previous && current.count > previous.count) {
+            starters.push(current.playerName || `Player · ${current.uid.slice(-6)}`);
+          }
+        }
+        if (starters.length) {
+          const message = starters.length === 1
+            ? `${starters[0]} started a Race Rush race.`
+            : `${starters.length} Race Rush races just started.`;
+          announceActivity(message, "game");
+        }
+      }
+      previousRaceCounts = currentRaceCounts;
+      hasInitialGameSnapshot = true;
     }
     function safeNumber(value) {
       const number = Number(value);
@@ -351,6 +443,7 @@
         const playerSessions = Object.entries(sessionData).map(([id, value]) => ({
           uid,
           id,
+          playerName: typeof (value && value.playerName) === "string" ? value.playerName.trim().slice(0, 16) : "",
           startedAt: safeNumber(value && value.startedAt),
           lastActivityAt: safeNumber(value && value.lastActivityAt),
           endedAt: safeNumber(value && value.endedAt),
@@ -364,6 +457,7 @@
         const player = {
           uid,
           sessions: playerSessions,
+          playerName: playerSessions.reduce((latest, session) => session.startedAt > latest.startedAt ? session : latest, playerSessions[0]).playerName,
           lastPlayedAt: Math.max(...playerSessions.map((session) => session.lastActivityAt || session.startedAt)),
           activeSeconds: playerSessions.reduce((total, session) => total + session.activeSeconds, 0),
           racesStarted: playerSessions.reduce((total, session) => total + session.racesStarted, 0),
@@ -386,7 +480,7 @@
       playerBody.replaceChildren();
       players.forEach((player) => {
         const row = document.createElement("tr");
-        createCell(row, `Player · ${player.uid.slice(-6)}`);
+        createCell(row, player.playerName || `Player · ${player.uid.slice(-6)}`);
         createCell(row, formatFullDate(player.lastPlayedAt));
         createCell(row, formatDuration(player.activeSeconds));
         createCell(row, `${player.racesStarted} / ${player.racesCompleted}`);
@@ -403,7 +497,7 @@
         const row = document.createElement("article");
         row.className = "session-row";
         const fields = [
-          ["PLAYER · STARTED", `Player · ${session.uid.slice(-6)} · ${formatFullDate(session.startedAt)}`],
+          ["PLAYER · STARTED", `${session.playerName || `Player · ${session.uid.slice(-6)}`} · ${formatFullDate(session.startedAt)}`],
           ["ACTIVE TIME · RACES", `${formatDuration(session.activeSeconds)} · ${session.racesStarted} started / ${session.racesCompleted} finished`],
           ["ROUTES", routeSummary(session.trackCounts)],
           ["STATUS", session.endedAt ? "Session ended" : Date.now() - session.lastActivityAt < 45000 ? "Active now" : "Ended unexpectedly"]
@@ -430,6 +524,7 @@
         const chatDb = firebase.database(chatApp);
         chatDb.ref("online_users").on("value", (snapshot) => {
           onlineUsers = snapshot.val() || {};
+          detectNewChatArrivals();
           chatReadFailed = false;
           setConnection("chat", "live", "Live");
           $("chatUpdated").textContent = `Updated ${new Date().toLocaleTimeString()}`;
@@ -461,6 +556,7 @@
         const gameDb = firebase.database(gameApp);
         gameDb.ref("playStats").on("value", (snapshot) => {
           gameData = snapshot.val() || {};
+          detectNewRaceStarts(gameData);
           gameReadFailed = false;
           setConnection("game", "live", "Live");
           renderGameStats(gameData);
@@ -478,6 +574,32 @@
       }
     }
     $("chatSearch").addEventListener("input", renderChatUsers);
+    $("soundToggle").addEventListener("click", async () => {
+      const button = $("soundToggle");
+      if (soundEnabled) {
+        soundEnabled = false;
+        button.textContent = "🔇 Enable sound alerts";
+        button.setAttribute("aria-pressed", "false");
+        if (audioContext && audioContext.state === "running") {
+          try { await audioContext.suspend(); }
+          catch (error) { console.error("Could not suspend dashboard audio:", error); }
+        }
+        return;
+      }
+      try {
+        const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextConstructor) throw new Error("This browser does not support audio alerts.");
+        audioContext = audioContext || new AudioContextConstructor();
+        await audioContext.resume();
+        soundEnabled = true;
+        button.textContent = "🔊 Sound alerts on";
+        button.setAttribute("aria-pressed", "true");
+        announceActivity("Sound alerts enabled. You will hear when a chat user comes online or a race starts.", "enabled");
+      } catch (error) {
+        console.error("Could not enable dashboard sound alerts:", error);
+        announceActivity("Sound could not be enabled in this browser. Check its sound or site permissions.");
+      }
+    });
     setInterval(() => {
       if (!chatReadFailed) renderChatUsers();
     }, 30000);
