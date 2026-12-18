@@ -128,6 +128,10 @@
     .room-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
     .room-card { padding: 22px; }
     .room-card .field { margin: 12px 0 8px; text-align: center; font-size: 21px; letter-spacing: .24em; }
+    .quick-match-actions { display: grid; gap: 10px; }
+    .quick-match-actions .btn { width: 100%; }
+    .quick-match-status { margin: 0 0 14px; text-align: center; }
+    .quick-match-status:empty { display: none; }
     .room-code { color: var(--mint); font: 700 30px "Space Grotesk", sans-serif; letter-spacing: .18em; }
     .toolbar { display: flex; flex-wrap: wrap; gap: 9px; margin: 14px 0; }
     .swatch { width: 33px; height: 33px; border: 2px solid rgba(255,255,255,.24); border-radius: 50%; cursor: pointer; }
@@ -332,8 +336,14 @@
     <section class="screen" id="roomsScreen">
       <div class="screen-inner glass panel">
         <div class="panel-head"><div><div class="eyebrow">Race together</div><h2>Quick Match</h2><p class="muted">Find another player who is online and waiting to race.</p></div><button class="btn ghost small" data-screen="menuScreen">← Menu</button></div>
-        <div class="glass room-card"><button class="btn" id="findMatchBtn">Find a Race</button><button class="btn ghost" id="cancelMatchBtn" hidden>Cancel Search</button><p class="permission-note" id="matchStatus" role="status" aria-live="polite">Quick Match pairs you with any player waiting online.</p><div class="error-note" id="matchError"></div></div>
-        <p class="permission-note" style="margin:18px 0 0">Quick Match pairs you with any online player; it does not guarantee a particular friend. Firebase keeps the temporary match data while you play.</p>
+        <div class="glass room-card">
+          <p class="permission-note quick-match-status" id="matchStatus" role="status" aria-live="polite"></p>
+          <div class="quick-match-actions">
+            <button class="btn" id="findMatchBtn">Find a Race</button>
+            <button class="btn ghost" id="cancelMatchBtn" hidden>Cancel Search</button>
+          </div>
+          <div class="error-note" id="matchError"></div>
+        </div>
       </div>
     </section>
 
@@ -1662,7 +1672,7 @@
         matchmakingStopped = false;
         $("findMatchBtn").disabled = false;
         $("cancelMatchBtn").hidden = true;
-        $("matchStatus").textContent = "Quick Match pairs you with any player waiting online.";
+        $("matchStatus").textContent = "";
         $("matchError").textContent = "";
         setScreen("roomsScreen");
       }
@@ -1746,7 +1756,7 @@
       if (!firebaseConfigured()) throw new Error("Multiplayer isn't configured yet. Add your Firebase web app settings to firebaseConfig in race-rush.html.");
       if (!firebaseInitPromise) {
         firebaseInitPromise = (async () => {
-          const [{ initializeApp }, { getAuth, signInAnonymously }, { getDatabase, ref, set, update, onValue, runTransaction, onDisconnect, remove }] = await Promise.all([
+          const [{ initializeApp }, { getAuth, signInAnonymously }, { getDatabase, ref, get, set, update, onValue, runTransaction, onDisconnect, remove }] = await Promise.all([
             import("https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js"),
             import("https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js"),
             import("https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js")
@@ -1755,7 +1765,7 @@
           const credential = await signInAnonymously(getAuth(firebaseApp));
           playerId = credential.user.uid;
           database = getDatabase(firebaseApp);
-          return { ref, set, update, onValue, runTransaction, onDisconnect, remove };
+          return { ref, get, set, update, onValue, runTransaction, onDisconnect, remove };
         })().catch((error) => {
           firebaseInitPromise = null;
           throw error;
@@ -1901,10 +1911,18 @@
       }
     }
     async function joinQuickMatchRoom(code) {
-      let joinStage = "Reserving a place in the match";
+      let joinStage = "Checking the waiting match";
       const ref = firebaseApi.ref(database, `rooms/${code}`);
       const playerRef = firebaseApi.ref(database, `rooms/${code}/players/${playerId}`);
       const guestIdRef = firebaseApi.ref(database, `rooms/${code}/guestId`);
+      let roomSnapshot;
+      try { roomSnapshot = await firebaseApi.get(ref); }
+      catch (error) { throw new Error(`${joinStage}: ${error.message || error}`); }
+      const room = roomSnapshot.val();
+      if (!room || room.status !== "waiting" || room.guestId || room.hostId === playerId) {
+        throw new Error("That waiting match is no longer available.");
+      }
+      joinStage = "Reserving a place in the match";
       try { await firebaseApi.set(guestIdRef, playerId); }
       catch (error) { throw new Error(`${joinStage}: ${error.message || error}`); }
       roomCode = code; roomRef = ref; isRoomHost = false;
