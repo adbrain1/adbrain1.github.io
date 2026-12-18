@@ -386,9 +386,9 @@
 
     <section class="screen" id="tracksScreen">
       <div class="screen-inner glass panel">
-        <div class="panel-head"><div><div class="eyebrow">Step 3 · Track selection</div><h2>Pick your route</h2><p class="muted">Three original circuits are ready to race.</p></div><button class="btn ghost small" data-screen="garageScreen">← Garage</button></div>
+        <div class="panel-head"><div><div class="eyebrow">Step 3 · Track selection</div><h2 id="trackHeading">Pick your route</h2><p class="muted" id="trackDescription">Three original circuits are ready to race.</p></div><button class="btn ghost small" data-screen="garageScreen">← Garage</button></div>
         <div class="track-grid" id="trackGrid"></div>
-        <div class="track-actions"><span class="permission-note">Race each route's unique scenery and lighting. Earn medals by finishing cleanly and beating your rival.</span><button class="btn" id="playBtn">Play →</button></div>
+        <div class="track-actions"><span class="permission-note" id="trackHelp">Race each route's unique scenery and lighting. Earn medals by finishing cleanly and beating your rival.</span><button class="btn" id="playBtn">Play →</button></div>
       </div>
     </section>
 
@@ -1036,10 +1036,20 @@
     }
     function renderTrackCards() {
       const grid = $("trackGrid");
+      const canChooseTrack = !multiplayer || isRoomHost;
+      $("trackHeading").textContent = canChooseTrack ? "Pick your route" : "Waiting for the host";
+      $("trackDescription").textContent = canChooseTrack
+        ? "Three original circuits are ready to race."
+        : "The host will choose the route and start the race.";
+      $("trackHelp").textContent = canChooseTrack
+        ? "Race each route's unique scenery and lighting. Earn medals by finishing cleanly and beating your rival."
+        : "You can browse the routes, but only the host can select one.";
+      $("playBtn").hidden = !canChooseTrack;
       grid.replaceChildren();
       tracks.forEach((track, index) => {
         const card = document.createElement("button");
         card.className = `track-card${selectedTrack === index ? " selected" : ""}`;
+        card.disabled = !canChooseTrack;
         card.innerHTML = `<canvas class="track-map" width="300" height="160" aria-hidden="true"></canvas><strong>0${index + 1} · ${track.name}</strong><span>${track.note}</span>`;
         const record = state.trackRecords[index] && typeof state.trackRecords[index] === "object" ? state.trackRecords[index] : {};
         const savedMedal = Number(record.bestMedal);
@@ -1051,7 +1061,11 @@
         recordLine.className = "track-record";
         recordLine.textContent = medalLevel ? `${medalIcons[medalLevel]} ${medalNames[medalLevel]} medal · ${Number.isFinite(bestTime) && bestTime > 0 ? formatRaceTime(bestTime) : "No time"}` : "🏁 No medal yet";
         card.append(recordLine);
-        card.addEventListener("click", () => { selectedTrack = index; renderTrackCards(); });
+        card.addEventListener("click", () => {
+          if (!canChooseTrack) return;
+          selectedTrack = index;
+          renderTrackCards();
+        });
         grid.append(card);
         drawTrackPreview(card.querySelector("canvas"), track.points, index);
       });
@@ -1790,7 +1804,7 @@
     async function writeRoomMetadata(values) {
       if (!roomRef || !firebaseApi) return;
       for (const [key, value] of Object.entries(values)) {
-        await firebaseApi.update(firebaseApi.ref(database, `rooms/${roomCode}/${key}`), value);
+        await firebaseApi.set(firebaseApi.ref(database, `rooms/${roomCode}/${key}`), value);
       }
     }
     async function findQuickMatch() {
@@ -2065,6 +2079,7 @@
     }
     async function startMultiplayerRace() {
       if (!multiplayer || !roomRef || !otherPlayer) return showToast("Wait for both racers to join first.");
+      if (!isRoomHost) return showToast("Only the host can choose the route and start the race.");
       try {
         await firebaseApi.update(firebaseApi.ref(database, `rooms/${roomCode}/players/${playerId}`), {
           carIndex: selectedCar, name: state.names[selectedCar] || "", status: "racing"
@@ -2079,7 +2094,7 @@
         handledRestartAt = restartAt;
         try {
           await firebaseApi.remove(firebaseApi.ref(database, `rooms/${roomCode}/winner`));
-          await writeRoomMetadata({ restartAt, trackIndex: selectedTrack, startedAt: restartAt, status: "racing" });
+          await writeRoomMetadata({ restartAt, startedAt: restartAt, status: "racing" });
           await firebaseApi.update(firebaseApi.ref(database, `rooms/${roomCode}/players/${playerId}`), {
             status: "racing", progress: 0, speed: 0, x: 0, y: 0, z: 0, rotation: 0, lateral: 0, flying: false,
             carIndex: selectedCar, name: state.names[selectedCar] || ""

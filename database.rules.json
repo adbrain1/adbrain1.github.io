@@ -25,7 +25,7 @@
           ".validate": "newData.isNumber() && (!data.exists() || newData.val() === data.val())"
         },
         "trackIndex": {
-          ".write": "auth != null && (data.parent().child('hostId').val() === auth.uid || data.parent().child('guestId').val() === auth.uid)",
+          ".write": "auth != null && data.parent().child('hostId').val() === auth.uid",
           ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 20"
         },
         "startedAt": {
