@@ -14,7 +14,7 @@
           ".validate": "newData.isString() && (!data.exists() || newData.val() === data.val())"
         },
         "guestId": {
-          ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid && auth.uid !== data.parent().child('hostId').val() && data.parent().child('status').val() === 'waiting') || (data.val() === auth.uid && !newData.exists() && auth.uid !== data.parent().child('hostId').val()))",
+          ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid && auth.uid !== root.child('rooms').child($roomCode).child('hostId').val() && root.child('rooms').child($roomCode).child('status').val() === 'waiting') || (data.val() === auth.uid && !newData.exists() && auth.uid !== root.child('rooms').child($roomCode).child('hostId').val()))",
           ".validate": "newData.isString() && (!data.exists() || newData.val() === data.val())"
         },
         "status": {

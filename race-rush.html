@@ -1746,7 +1746,7 @@
       if (!firebaseConfigured()) throw new Error("Multiplayer isn't configured yet. Add your Firebase web app settings to firebaseConfig in race-rush.html.");
       if (!firebaseInitPromise) {
         firebaseInitPromise = (async () => {
-          const [{ initializeApp }, { getAuth, signInAnonymously }, { getDatabase, ref, update, onValue, runTransaction, onDisconnect, remove }] = await Promise.all([
+          const [{ initializeApp }, { getAuth, signInAnonymously }, { getDatabase, ref, set, update, onValue, runTransaction, onDisconnect, remove }] = await Promise.all([
             import("https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js"),
             import("https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js"),
             import("https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js")
@@ -1755,7 +1755,7 @@
           const credential = await signInAnonymously(getAuth(firebaseApp));
           playerId = credential.user.uid;
           database = getDatabase(firebaseApp);
-          return { ref, update, onValue, runTransaction, onDisconnect, remove };
+          return { ref, set, update, onValue, runTransaction, onDisconnect, remove };
         })().catch((error) => {
           firebaseInitPromise = null;
           throw error;
@@ -1905,10 +1905,8 @@
       const ref = firebaseApi.ref(database, `rooms/${code}`);
       const playerRef = firebaseApi.ref(database, `rooms/${code}/players/${playerId}`);
       const guestIdRef = firebaseApi.ref(database, `rooms/${code}/guestId`);
-      let reservation;
-      try { reservation = await firebaseApi.runTransaction(guestIdRef, (current) => current === null ? playerId : undefined); }
+      try { await firebaseApi.set(guestIdRef, playerId); }
       catch (error) { throw new Error(`${joinStage}: ${error.message || error}`); }
-      if (!reservation.committed) throw new Error("That match has already filled.");
       roomCode = code; roomRef = ref; isRoomHost = false;
       let playerCreated = false;
       try {
