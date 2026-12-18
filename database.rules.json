@@ -61,6 +61,24 @@
           ".validate": "$other === 'hostId' || $other === 'createdAt'"
         }
       }
+    },
+    "playStats": {
+      ".read": true,
+      "$playerId": {
+        ".read": "auth != null && auth.uid === $playerId",
+        ".write": "auth != null && auth.uid === $playerId",
+        "$other": {
+          ".validate": "$other === 'sessions'"
+        },
+        "sessions": {
+          "$sessionId": {
+            ".validate": "newData.hasChildren(['startedAt', 'lastActivityAt', 'activeSeconds', 'racesStarted', 'racesCompleted', 'track0Count', 'track1Count', 'track2Count', 'bestMedal']) && newData.child('startedAt').isNumber() && newData.child('lastActivityAt').isNumber() && newData.child('activeSeconds').isNumber() && newData.child('activeSeconds').val() >= 0 && newData.child('racesStarted').isNumber() && newData.child('racesStarted').val() >= 0 && newData.child('racesCompleted').isNumber() && newData.child('racesCompleted').val() >= 0 && newData.child('track0Count').isNumber() && newData.child('track0Count').val() >= 0 && newData.child('track1Count').isNumber() && newData.child('track1Count').val() >= 0 && newData.child('track2Count').isNumber() && newData.child('track2Count').val() >= 0 && newData.child('bestMedal').isNumber() && newData.child('bestMedal').val() >= 0 && newData.child('bestMedal').val() <= 3",
+            "$field": {
+              ".validate": "(($field === 'startedAt' || $field === 'lastActivityAt' || $field === 'endedAt') && newData.isNumber()) || ($field === 'activeSeconds' && newData.isNumber() && newData.val() >= 0) || (($field === 'racesStarted' || $field === 'racesCompleted' || $field === 'track0Count' || $field === 'track1Count' || $field === 'track2Count') && newData.isNumber() && newData.val() >= 0) || ($field === 'lastTrack' && newData.isNumber() && newData.val() >= 0 && newData.val() <= 2) || (($field === 'lastMedal' || $field === 'bestMedal') && newData.isNumber() && newData.val() >= 0 && newData.val() <= 3)"
+            }
+          }
+        }
+      }
     }
   }
 }

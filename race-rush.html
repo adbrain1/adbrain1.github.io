@@ -334,6 +334,7 @@
           <a class="trophy-link" href="#" id="openTrophies">🏆 Trophy Room <span class="badge" id="trophyBadge">0</span></a>
           <button class="btn" id="onePlayerBtn">🏁 &nbsp;1 Player - Play Now</button>
           <button class="btn secondary" id="twoPlayerBtn">👥 &nbsp;Multiplayer Online</button>
+          <p class="muted" style="margin:12px 0 0;text-align:center;font-size:12px">Play time, routes, and race results appear on the public family dashboard.</p>
           <a class="muted" href="games.html" style="display:block;margin-top:15px;text-align:center;text-decoration:none;font-size:12px">← Back to all games</a>
         </div>
       </div>
@@ -552,6 +553,11 @@
     let paused = false;
     let sharedPauseActive = false;
     let raceFinished = false;
+    let playStatsSession = null;
+    let playStatsStartPromise = null;
+    let playStatsRequestId = 0;
+    let playStatsFlushTimer = null;
+    let playStatsPendingEvents = [];
     let countdownTimer = null;
     let countdownHideTimer = null;
     let lastFrame = 0;
@@ -657,6 +663,8 @@
       if (animationFrameId === null && !document.hidden) animationFrameId = requestAnimationFrame(animate);
     }
     document.addEventListener("visibilitychange", () => {
+      updatePlayStatsClock();
+      if (document.hidden) void flushPlayStatsSession();
       if (document.hidden) {
         if (animationFrameId !== null) cancelAnimationFrame(animationFrameId);
         animationFrameId = null;
@@ -669,7 +677,10 @@
       requestSceneRender();
     });
     function setScreen(screenId) {
+      updatePlayStatsClock();
       activeScreen = screenId;
+      if (screenId === "menuScreen") void endPlayStatsSession();
+      else updatePlayStatsClock();
       window.scrollTo(0, 0);
       document.body.classList.toggle("landing-active", screenId === "menuScreen");
       document.body.classList.toggle("splash-active", screenId === "splashScreen");
@@ -1652,8 +1663,9 @@
       const lookAt = cameraLookAtScratch.copy(race.position).addScaledVector(forward, 8);
       camera.lookAt(lookAt.x, lookAt.y + 1, lookAt.z);
     }
-    function beginRace(restart = false) {
+    function beginRace() {
       if (!tracks[selectedTrack]) return showToast("Choose a track first.");
+      recordPlayStatsRaceStarted(selectedTrack);
       document.body.classList.add("race-active");
       $("pauseOverlay").classList.remove("active");
       $("resultOverlay").classList.remove("active");
@@ -1738,6 +1750,8 @@
         setScreen("roomsScreen");
       }
       else { roomCode = ""; otherPlayer = null; setScreen("showroomScreen"); }
+      playStatsPendingEvents = [];
+      void startPlayStatsSession();
     }
     function formatRaceTime(time) {
       const minutes = Math.floor(time / 60).toString().padStart(2, "0");
@@ -1751,6 +1765,7 @@
       clearTimeout(tiltSensorTimer);
       const playerFinished = race.progress >= 1;
       const medalLevel = !playerFinished ? 0 : race.curbHits === 0 && won ? 3 : race.curbHits <= 2 ? 2 : 1;
+      recordPlayStatsRaceCompleted(selectedTrack, medalLevel);
       const previousRecord = state.trackRecords[selectedTrack] && typeof state.trackRecords[selectedTrack] === "object" ? state.trackRecords[selectedTrack] : {};
       const previousTime = Number(previousRecord.bestTime);
       const hasPreviousTime = Number.isFinite(previousTime) && previousTime > 0;
@@ -1835,6 +1850,151 @@
       return firebaseInitPromise;
     }
     let firebaseApi = null;
+    function shouldCountPlayStatsTime() {
+      return Boolean(playStatsSession && !document.hidden && !paused && activeScreen !== "menuScreen" && activeScreen !== "splashScreen");
+    }
+    function updatePlayStatsClock() {
+      const session = playStatsSession;
+      if (!session) return;
+      const now = performance.now();
+      if (session.clockActive) session.activeSeconds += Math.max(0, now - session.lastTickAt) / 1000;
+      session.lastTickAt = now;
+      session.clockActive = shouldCountPlayStatsTime();
+    }
+    function reportPlayStatsError(session, error) {
+      console.error("Could not save Race Rush play activity:", error);
+      if (session.errorShown) return;
+      session.errorShown = true;
+      showToast("Play activity couldn't be saved. You can still play.");
+    }
+    function persistPlayStats(session, values) {
+      if (!firebaseApi || !session) return;
+      updatePlayStatsClock();
+      const updates = {
+        activeSeconds: Math.floor(session.activeSeconds),
+        lastActivityAt: Date.now(),
+        ...values
+      };
+      firebaseApi.update(session.ref, updates).catch((error) => reportPlayStatsError(session, error));
+    }
+    function flushPlayStatsSession() {
+      if (playStatsSession) persistPlayStats(playStatsSession, {});
+    }
+    async function startPlayStatsSession() {
+      if (playStatsSession || playStatsStartPromise) return;
+      const requestId = ++playStatsRequestId;
+      playStatsStartPromise = (async () => {
+        try {
+          firebaseApi = await initDatabase();
+          const random = new Uint32Array(2);
+          crypto.getRandomValues(random);
+          const sessionId = `${Date.now().toString(36)}-${random[0].toString(36)}${random[1].toString(36)}`;
+          const sessionRef = firebaseApi.ref(database, `playStats/${playerId}/sessions/${sessionId}`);
+          const now = Date.now();
+          const initialData = {
+            startedAt: now,
+            lastActivityAt: now,
+            activeSeconds: 0,
+            racesStarted: 0,
+            racesCompleted: 0,
+            track0Count: 0,
+            track1Count: 0,
+            track2Count: 0,
+            bestMedal: 0
+          };
+          await firebaseApi.set(sessionRef, initialData);
+          if (requestId !== playStatsRequestId || activeScreen === "menuScreen") {
+            await firebaseApi.update(sessionRef, { endedAt: Date.now(), lastActivityAt: Date.now() });
+            return;
+          }
+          const session = {
+            ref: sessionRef,
+            activeSeconds: 0,
+            lastTickAt: performance.now(),
+            clockActive: false,
+            errorShown: false,
+            racesStarted: 0,
+            racesCompleted: 0,
+            trackCounts: [0, 0, 0],
+            bestMedal: 0
+          };
+          playStatsSession = session;
+          updatePlayStatsClock();
+          playStatsFlushTimer = setInterval(flushPlayStatsSession, 15000);
+          const pendingEvents = playStatsPendingEvents;
+          playStatsPendingEvents = [];
+          for (const event of pendingEvents) {
+            if (event.type === "started") recordPlayStatsRaceStarted(event.trackIndex);
+            else recordPlayStatsRaceCompleted(event.trackIndex, event.medalLevel);
+          }
+        } catch (error) {
+          playStatsPendingEvents = [];
+          console.error("Could not start Race Rush play activity tracking:", error);
+          showToast("Play activity couldn't be saved. You can still play.");
+        }
+      })().finally(() => {
+        playStatsStartPromise = null;
+      });
+      await playStatsStartPromise;
+    }
+    async function endPlayStatsSession() {
+      const session = playStatsSession;
+      if (!session) {
+        if (playStatsStartPromise) playStatsRequestId++;
+        playStatsPendingEvents = [];
+        return;
+      }
+      updatePlayStatsClock();
+      playStatsSession = null;
+      playStatsRequestId++;
+      clearInterval(playStatsFlushTimer);
+      playStatsFlushTimer = null;
+      if (!firebaseApi) return;
+      const endedAt = Date.now();
+      try {
+        await firebaseApi.update(session.ref, {
+          activeSeconds: Math.floor(session.activeSeconds),
+          lastActivityAt: endedAt,
+          endedAt
+        });
+      } catch (error) {
+        reportPlayStatsError(session, error);
+      }
+    }
+    function recordPlayStatsRaceStarted(trackIndex) {
+      const session = playStatsSession;
+      if (!Number.isInteger(trackIndex) || trackIndex < 0 || trackIndex > 2) return;
+      if (!session) {
+        if (playStatsStartPromise) playStatsPendingEvents.push({ type: "started", trackIndex });
+        return;
+      }
+      session.racesStarted++;
+      session.trackCounts[trackIndex]++;
+      persistPlayStats(session, {
+        racesStarted: session.racesStarted,
+        [`track${trackIndex}Count`]: session.trackCounts[trackIndex],
+        lastTrack: trackIndex
+      });
+    }
+    function recordPlayStatsRaceCompleted(trackIndex, medalLevel) {
+      const session = playStatsSession;
+      if (!session || !Number.isInteger(trackIndex) || trackIndex < 0 || trackIndex > 2) {
+        if (!session && playStatsStartPromise) playStatsPendingEvents.push({ type: "completed", trackIndex, medalLevel });
+        return;
+      }
+      session.racesCompleted++;
+      session.bestMedal = Math.max(session.bestMedal, medalLevel);
+      persistPlayStats(session, {
+        racesCompleted: session.racesCompleted,
+        lastTrack: trackIndex,
+        lastMedal: medalLevel,
+        bestMedal: session.bestMedal
+      });
+    }
+    window.addEventListener("pagehide", () => {
+      updatePlayStatsClock();
+      void endPlayStatsSession();
+    });
     function multiplayerLaneOffset(isHost) {
       return isHost ? -1.7 : 1.7;
     }
@@ -2091,7 +2251,7 @@
         if (room.status === "racing" && activeScreen !== "menuScreen" && otherPlayer && restartAt && restartAt !== handledRestartAt) {
           handledRestartAt = restartAt;
           selectedTrack = Number.isInteger(room.trackIndex) ? room.trackIndex : 0;
-          beginRace(true);
+          beginRace();
         } else if (room.status === "racing" && activeScreen !== "menuScreen" && !raceGroup && otherPlayer) {
           const track = Number.isInteger(room.trackIndex) ? room.trackIndex : 0;
           selectedTrack = track;
@@ -2185,7 +2345,7 @@
           return;
         }
       }
-      beginRace(true);
+      beginRace();
     }
     function pauseRaceLocally(fromOtherPlayer = false) {
       if (paused) {
@@ -2193,6 +2353,7 @@
         return;
       }
       paused = true;
+      updatePlayStatsClock();
       raceRunning = false;
       sharedPauseActive = multiplayer;
       input.accelerate = false;
@@ -2212,6 +2373,7 @@
       if (!paused) return;
       $("pauseOverlay").classList.remove("active");
       paused = false;
+      updatePlayStatsClock();
       sharedPauseActive = false;
       if (multiplayer) {
         race.started = false;
