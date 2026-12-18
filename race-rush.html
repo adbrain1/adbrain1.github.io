@@ -1807,20 +1807,25 @@
       const code = $("joinCode").value.trim();
       if (!/^\d{8}$/.test(code)) { errorEl.textContent = "Enter a valid eight-digit room code."; return; }
       $("joinRoomBtn").disabled = true;
+      let joinStage = "Signing in to Firebase";
       try {
         firebaseApi = firebaseApi || await initDatabase();
         const ref = firebaseApi.ref(database, `rooms/${code}`);
         const playerRef = firebaseApi.ref(database, `rooms/${code}/players/${playerId}`);
         const guestIdRef = firebaseApi.ref(database, `rooms/${code}/guestId`);
+        joinStage = "Reserving a place in the room";
         const reservation = await firebaseApi.runTransaction(guestIdRef, (current) => current === null ? playerId : undefined);
         if (!reservation.committed) throw new Error("Room not found, already full, or no longer waiting.");
         roomCode = code; roomRef = ref; isRoomHost = false;
         let playerCreated = false;
         try {
+          joinStage = "Registering room cleanup";
           await registerDisconnectCleanup(guestIdRef);
+          joinStage = "Creating your player record";
           const result = await firebaseApi.runTransaction(playerRef, (current) => current === null ? createPlayerRecord() : undefined);
           if (!result.committed) throw new Error("Couldn't add your player to that room.");
           playerCreated = true;
+          joinStage = "Registering player cleanup";
           await registerDisconnectCleanup(playerRef);
         } catch (error) {
           for (const registration of disconnectRegistrations) {
@@ -1840,7 +1845,7 @@
         listenToRoom();
         showToast(`Joined room ${code}.`);
       } catch (error) {
-        errorEl.textContent = error.message || "Couldn't join that room.";
+        errorEl.textContent = `${joinStage}: ${error.message || "Couldn't join that room."}`;
       } finally { $("joinRoomBtn").disabled = false; }
     }
     function listenToRoom() {
