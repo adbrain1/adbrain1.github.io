@@ -14,7 +14,7 @@
           ".validate": "newData.isString() && (!data.exists() || newData.val() === data.val())"
         },
         "guestId": {
-          ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid && auth.uid !== root.child('rooms').child($roomCode).child('hostId').val() && root.child('rooms').child($roomCode).child('status').val() === 'waiting' && root.child('rooms').child($roomCode).child('players').child(root.child('rooms').child($roomCode).child('hostId').val()).exists()) || (data.val() === auth.uid && !newData.exists() && auth.uid !== root.child('rooms').child($roomCode).child('hostId').val()))",
+          ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid && auth.uid !== data.parent().child('hostId').val() && data.parent().child('status').val() === 'waiting') || (data.val() === auth.uid && !newData.exists() && auth.uid !== data.parent().child('hostId').val()))",
           ".validate": "newData.isString() && (!data.exists() || newData.val() === data.val())"
         },
         "status": {
@@ -49,6 +49,16 @@
               ".validate": "($field === 'joinedAt' && newData.isNumber()) || ($field === 'carIndex' && newData.isNumber() && newData.val() >= 0 && newData.val() <= 100) || ($field === 'progress' && newData.isNumber() && newData.val() >= 0 && newData.val() <= 1) || (($field === 'x' || $field === 'y' || $field === 'z' || $field === 'rotation' || $field === 'lateral') && newData.isNumber()) || ($field === 'flying' && newData.isBoolean()) || ($field === 'speed' && newData.isNumber() && newData.val() >= 0 && newData.val() <= 100) || ($field === 'name' && newData.isString()) || ($field === 'status' && newData.isString() && newData.val() === 'racing')"
             }
           }
+        }
+      }
+    },
+    "quickMatchQueue": {
+      ".read": "auth != null",
+      "$roomCode": {
+        ".write": "auth != null && ((!data.exists() && newData.child('hostId').val() === auth.uid && root.child('rooms').child($roomCode).child('hostId').val() === auth.uid && root.child('rooms').child($roomCode).child('status').val() === 'waiting') || (data.child('hostId').val() === auth.uid && !newData.exists()))",
+        ".validate": "newData.hasChildren(['hostId', 'createdAt']) && newData.child('hostId').isString() && newData.child('hostId').val() === root.child('rooms').child($roomCode).child('hostId').val() && newData.child('createdAt').isNumber()",
+        "$other": {
+          ".validate": "$other === 'hostId' || $other === 'createdAt'"
         }
       }
     }
