@@ -49,7 +49,8 @@
     .live-map-dot.player, .map-key.player { color: #ffe34a; background: #ffe34a; }
     .live-map-dot.rival, .map-key.rival { color: #55d8ff; background: #55d8ff; }
     .track-map-legend { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; color: var(--muted); font-size: 8px; font-weight: 800; letter-spacing: .08em; text-shadow: 0 1px 3px rgba(0,0,0,.95), 0 0 7px rgba(0,0,0,.9); }
-    .track-map-legend span { display: inline-flex; align-items: center; gap: 4px; }
+    .track-map-legend span { display: inline-flex; min-width: 0; align-items: center; gap: 4px; white-space: nowrap; }
+    .track-map-legend .map-name { overflow: hidden; text-overflow: ellipsis; }
     .map-key { width: 7px; height: 7px; border-radius: 50%; }
     .top-coins { padding: 6px 0; border: 0; border-radius: 0; background: transparent; font-size: 12px; font-weight: 700; pointer-events: auto; text-shadow: 0 1px 5px rgba(0,0,0,.85); }
     .top-coins span { color: #ffdf57; }
@@ -125,6 +126,10 @@
     .price-line { display: flex; justify-content: space-between; align-items: center; margin: 19px 0 5px; padding-top: 16px; border-top: 1px solid var(--panel-border); }
     .field { width: 100%; min-height: 46px; padding: 0 14px; border: 1px solid var(--panel-border); border-radius: 12px; outline: 0; background: rgba(4,14,11,.78); color: white; }
     .field:focus { border-color: var(--mint); }
+    .multiplayer-name-field { margin: 16px 0 8px; }
+    .multiplayer-name-field label { display: block; font-size: 12px; font-weight: 800; }
+    .multiplayer-name-field .field { margin-top: 8px; }
+    .multiplayer-name-field .permission-note { margin: 7px 0 0; }
     .room-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
     .room-card { padding: 22px; }
     .room-card .field { margin: 12px 0 8px; text-align: center; font-size: 21px; letter-spacing: .24em; }
@@ -189,8 +194,9 @@
     .boost small { color: rgba(255,255,255,.92); font-size: 10px; }
     .boost-key-hint { position: absolute; top: 130px; right: clamp(16px, 4vw, 48px); display: flex; align-items: center; gap: 8px; color: #ffe0ad; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-shadow: 0 1px 5px rgba(0,0,0,.9); }
     .boost-key-hint kbd { padding: 5px 8px; border: 1px solid rgba(255,255,255,.8); border-radius: 6px; color: #fff; font: 800 9px "DM Sans", sans-serif; }
-    .countdown { position: fixed; z-index: 6; inset: 0; display: none; place-items: center; background: transparent; color: var(--mint); font: 700 clamp(80px, 22vw, 200px) "Space Grotesk", sans-serif; text-shadow: 0 10px 50px #000; pointer-events: none; }
-    .countdown.active { display: grid; animation: pop .35s both; }
+    .countdown { position: fixed; z-index: 6; inset: 0; display: none; align-items: center; justify-content: center; background: transparent; color: var(--mint); font: 700 clamp(80px, 22vw, 200px) "Space Grotesk", sans-serif; text-shadow: 0 10px 50px #000; pointer-events: none; }
+    .countdown.active { display: flex; animation: pop .35s both; }
+    .countdown-racers { position: absolute; top: calc(50% + clamp(48px, 12vw, 105px)); right: 12px; left: 12px; color: white; font: 800 clamp(13px, 3vw, 24px) "DM Sans", sans-serif; letter-spacing: .08em; text-align: center; text-shadow: 0 2px 8px #000; }
     @keyframes pop { from { opacity: 0; transform: scale(1.5); } to { opacity: 1; transform: scale(1); } }
     .overlay { position: fixed; z-index: 7; inset: 0; display: none; place-items: center; padding: 20px; background: rgba(3,12,9,.72); backdrop-filter: blur(8px); }
     .overlay.active { display: grid; }
@@ -301,7 +307,7 @@
             <span class="live-map-dot player" id="livePlayerDot" aria-hidden="true"></span>
             <span class="live-map-dot rival" id="liveRivalDot" aria-hidden="true" hidden></span>
           </div>
-          <div class="track-map-legend" aria-hidden="true"><span><i class="map-key player"></i>You</span><span><i class="map-key rival"></i>Rival</span></div>
+          <div class="track-map-legend" aria-hidden="true"><span><i class="map-key player"></i><span class="map-name" id="mapPlayerName">You</span></span><span><i class="map-key rival"></i><span class="map-name" id="mapRivalName">Rival</span></span></div>
         </div>
       </div>
       <div class="top-coins">🟡 <span id="topCoins">0</span> Coins</div>
@@ -359,6 +365,11 @@
           <div class="glass info-card">
             <div class="eyebrow">Your balance</div><div class="balance-large">🟡 <span id="showroomBalance">0</span> Coins</div>
             <div class="price-line"><span id="carStatus">Unlocked</span><strong id="carPrice">FREE</strong></div>
+            <div class="multiplayer-name-field" id="multiplayerNameField" hidden>
+              <label for="playerNameInput">Your racer name</label>
+              <input class="field" id="playerNameInput" type="text" maxlength="16" autocomplete="nickname" placeholder="Enter your name">
+              <p class="permission-note">Your name appears in the countdown and live map.</p>
+            </div>
             <button class="btn" id="carActionBtn">Go to Garage</button>
             <button class="btn secondary" id="customNameBtn" hidden>✍️ Write Name on Car · 10,000 Coins</button>
             <p class="permission-note" style="margin:12px 0 0">Custom lettering costs 10,000 Coins. It appears when your balance is greater than 10,000.</p>
@@ -423,7 +434,7 @@
       </div>
       <div class="boost-key-hint" id="boostKeyHint" hidden><kbd>SPACE</kbd><span>FLY BOOST · 25 COINS</span></div>
     </div>
-    <div class="countdown" id="countdown"></div>
+    <div class="countdown" id="countdown"><span id="countdownValue"></span><span class="countdown-racers" id="countdownRacers"></span></div>
 
     <div class="overlay" id="pauseOverlay">
       <div class="glass overlay-card"><div class="eyebrow">Take a breather</div><h2>Race paused</h2><p class="muted" id="pauseMessage">Your race is paused. Take your time.</p><div class="actions"><button class="btn" id="resumeBtn">Resume</button><button class="btn secondary" id="restartBtn">Restart Race</button><button class="btn danger" id="exitRaceBtn">Exit to Menu</button></div></div>
@@ -587,13 +598,14 @@
           stickers: Array.isArray(saved.stickers) ? saved.stickers : [],
           tyres: saved.tyres && typeof saved.tyres === "object" ? saved.tyres : {},
           names: saved.names && typeof saved.names === "object" ? saved.names : {},
+          playerName: typeof saved.playerName === "string" ? saved.playerName.trim().slice(0, 16) : "",
           paint: saved.paint && typeof saved.paint === "object" ? saved.paint : {},
           trackRecords: saved.trackRecords && typeof saved.trackRecords === "object" && !Array.isArray(saved.trackRecords) ? saved.trackRecords : {},
           trophies: { golden: Math.max(0, Number(saved.trophies?.golden) || 0), silver: Math.max(0, Number(saved.trophies?.silver) || 0) }
         };
       } catch (error) {
         console.error("Could not load Race Rush save:", error);
-        return { coins: 0, unlocked: [0], upgrades: {}, stickers: [], tyres: {}, names: {}, paint: {}, trackRecords: {}, trophies: { golden: 0, silver: 0 } };
+        return { coins: 0, unlocked: [0], upgrades: {}, stickers: [], tyres: {}, names: {}, playerName: "", paint: {}, trackRecords: {}, trophies: { golden: 0, silver: 0 } };
       }
     }
     function saveState() {
@@ -614,6 +626,19 @@
       $("convertSilverBtn").disabled = state.trophies.silver < 1;
       $("convertAllBtn").disabled = state.trophies.golden + state.trophies.silver < 1;
       if ($("customNameBtn")) $("customNameBtn").hidden = state.coins <= 10000;
+    }
+    function updateRacerNameLabels() {
+      const ownName = multiplayer ? state.playerName || "You" : "You";
+      const rivalName = otherPlayer?.playerName || "Rival";
+      $("mapPlayerName").textContent = ownName;
+      $("mapRivalName").textContent = rivalName;
+      if (multiplayer && otherPlayer) {
+        const hostName = isRoomHost ? ownName : rivalName;
+        const guestName = isRoomHost ? rivalName : ownName;
+        $("countdownRacers").textContent = `${hostName} vs ${guestName}`;
+      } else {
+        $("countdownRacers").textContent = "";
+      }
     }
     function showToast(message) {
       const el = $("toast");
@@ -733,6 +758,9 @@
     let previewGroup = null;
     let raceGroup = null;
     let remoteCar = null;
+    const remoteTargetPosition = new THREE.Vector3();
+    let remoteTargetRotation = 0;
+    let hasRemoteTarget = false;
     let trackCurve = null;
     let trackLength = 1;
     const TRACK_PROJECTION_SAMPLE_COUNT = 720;
@@ -952,6 +980,8 @@
     }
     function renderShowroom() {
       const car = cars[selectedCar];
+      $("multiplayerNameField").hidden = !multiplayer;
+      $("playerNameInput").value = state.playerName;
       $("carName").textContent = car.name;
       $("carClass").textContent = car.type;
       $("carDescription").textContent = car.description;
@@ -1197,9 +1227,10 @@
         if (otherPlayer) {
           const progress = Number(otherPlayer.progress);
           const lateralValue = Number(otherPlayer.lateral);
-          const at = getTrackPoint(Number.isFinite(progress) ? THREE.MathUtils.clamp(progress, 0, .99999) : 0, Number.isFinite(lateralValue) ? lateralValue : 1.7);
+          const startingLateral = multiplayerLaneOffset(!isRoomHost);
+          const at = getTrackPoint(Number.isFinite(progress) ? THREE.MathUtils.clamp(progress, 0, .99999) : 0, Number.isFinite(lateralValue) ? lateralValue : startingLateral);
           const x = Number(otherPlayer.x), z = Number(otherPlayer.z);
-          const hasRemotePosition = otherPlayer.lateral !== undefined && Number.isFinite(x) && Number.isFinite(z);
+          const hasRemotePosition = progress > 0 && Number.isFinite(x) && Number.isFinite(z);
           rivalPosition = hasRemotePosition ? { x, z } : at.position;
         }
       } else {
@@ -1628,17 +1659,24 @@
       if (previewGroup) { clearGroup(previewGroup); previewGroup = null; }
       clearGroup(raceGroup); raceGroup = null;
       clearGroup(remoteCar); remoteCar = null;
+      hasRemoteTarget = false;
       createTrack(selectedTrack);
       raceGroup = buildCar(selectedCar);
       scene.add(raceGroup);
       if (multiplayer) {
         remoteCar = buildCar(Number(otherPlayer?.carIndex) || 0, { name: otherPlayer?.name || "" });
+        const remoteStart = getTrackPoint(0, multiplayerLaneOffset(!isRoomHost));
+        remoteCar.position.copy(remoteStart.position);
+        remoteCar.rotation.y = Math.atan2(-remoteStart.tangent.x, -remoteStart.tangent.z);
+        remoteTargetPosition.copy(remoteStart.position);
+        remoteTargetRotation = remoteCar.rotation.y;
+        hasRemoteTarget = true;
         scene.add(remoteCar);
       } else {
         remoteCar = buildCar(1, { paint: "#3596d2", clean: true });
         scene.add(remoteCar);
       }
-      race.progress = 0; race.speed = 0; race.lateral = -1.7; race.lateralVelocity = 0; race.steer = 0; race.bodyRoll = 0; race.suspensionPhase = 0; race.flyTime = 0; race.flyY = 0; race.boostFade = 0; race.aiProgress = 0; race.curbContact = false; race.curbHits = 0; race.elapsed = 0; race.started = false;
+      race.progress = 0; race.speed = 0; race.lateral = multiplayer ? multiplayerLaneOffset(isRoomHost) : -1.7; race.lateralVelocity = 0; race.steer = 0; race.bodyRoll = 0; race.suspensionPhase = 0; race.flyTime = 0; race.flyY = 0; race.boostFade = 0; race.aiProgress = 0; race.curbContact = false; race.curbHits = 0; race.elapsed = 0; race.started = false;
       $("speedText").textContent = "0";
       const start = getTrackPoint(0, race.lateral);
       race.position.copy(start.position);
@@ -1646,6 +1684,7 @@
       positionRaceCamera(0, true);
       raceRunning = false; paused = false; raceFinished = false; input.accelerate = false; input.brake = false; input.steer = 0; input.tilt = 0; tiltCenter = null;
       setScreen("raceScreen");
+      updateRacerNameLabels();
       $("raceHud").classList.add("active");
       $("boostBtn").disabled = state.coins < 25;
       $("pauseMessage").textContent = multiplayer ? "Your local controls are paused. The other player can continue racing." : "Your race is paused. Take your time.";
@@ -1659,13 +1698,14 @@
       const startedAt = performance.now();
       let shownIndex = -1;
       const el = $("countdown");
+      updateRacerNameLabels();
       el.classList.remove("active");
       const run = () => {
         if (paused) return;
         const index = Math.min(Math.floor((performance.now() - startedAt) / stepDuration), values.length - 1);
         if (index !== shownIndex) {
           shownIndex = index;
-          el.textContent = values[index];
+          $("countdownValue").textContent = values[index];
           el.classList.remove("active"); void el.offsetWidth; el.classList.add("active");
           if (values[index] === "GO!") {
             raceRunning = true; race.started = true;
@@ -1788,8 +1828,11 @@
       return firebaseInitPromise;
     }
     let firebaseApi = null;
-    function createPlayerRecord() {
-      return { joinedAt: Date.now(), carIndex: 0, progress: 0, x: 0, y: 0, z: 0, rotation: 0, lateral: 0, flying: false };
+    function multiplayerLaneOffset(isHost) {
+      return isHost ? -1.7 : 1.7;
+    }
+    function createPlayerRecord(lateral = 0) {
+      return { joinedAt: Date.now(), carIndex: 0, playerName: state.playerName, progress: 0, x: 0, y: 0, z: 0, rotation: 0, lateral, flying: false };
     }
     function createRoomCode() {
       const random = new Uint32Array(1);
@@ -1888,7 +1931,7 @@
           hostId: playerId,
           status: "waiting",
           createdAt: Date.now(),
-          players: { [playerId]: createPlayerRecord() }
+          players: { [playerId]: createPlayerRecord(multiplayerLaneOffset(true)) }
         } : undefined);
         created = result.committed;
       }
@@ -1945,7 +1988,7 @@
         joinStage = "Registering match cleanup";
         await registerDisconnectCleanup(guestIdRef);
         joinStage = "Creating your player record";
-        const result = await firebaseApi.runTransaction(playerRef, (current) => current === null ? createPlayerRecord() : undefined);
+        const result = await firebaseApi.runTransaction(playerRef, (current) => current === null ? createPlayerRecord(multiplayerLaneOffset(false)) : undefined);
         if (!result.committed) throw new Error("Couldn't add your player to that match.");
         playerCreated = true;
         joinStage = "Registering player cleanup";
@@ -2003,6 +2046,7 @@
         isRoomHost = room.hostId === playerId;
         const players = Object.entries(room.players || {}).filter(([id]) => id !== playerId);
         otherPlayer = players[0] ? { id: players[0][0], ...players[0][1] } : null;
+        updateRacerNameLabels();
         if (otherPlayer) {
           if (quickMatchQueueListener) { quickMatchQueueListener(); quickMatchQueueListener = null; }
           $("matchError").textContent = "";
@@ -2016,9 +2060,10 @@
         }
         if (otherPlayer && activeScreen === "roomsScreen") {
           multiplayer = true;
+          updateRacerNameLabels();
           setScreen("showroomScreen");
           showToast("Both racers connected. Pick your cars!");
-          syncRoom({ carIndex: selectedCar });
+          syncRoom({ carIndex: selectedCar, playerName: state.playerName });
         }
         const restartAt = Number(room.restartAt) || 0;
         if (room.status === "racing" && activeScreen !== "menuScreen" && otherPlayer && restartAt && restartAt !== handledRestartAt) {
@@ -2034,10 +2079,13 @@
         if (room.status === "finished" && !raceFinished && raceGroup) finishRace(room.winner === playerId, false);
         if (otherPlayer && remoteCar && trackCurve && typeof otherPlayer.progress === "number") {
           const remoteProgress = THREE.MathUtils.clamp(otherPlayer.progress, 0, .999);
-          const at = getTrackPoint(remoteProgress, Number(otherPlayer.lateral) || 1.7, .45 + (Number(otherPlayer.y) || 0));
+          const remoteLateral = Number(otherPlayer.lateral);
+          const at = getTrackPoint(remoteProgress, Number.isFinite(remoteLateral) ? remoteLateral : multiplayerLaneOffset(!isRoomHost), .45 + (Number(otherPlayer.y) || 0));
           const remoteX = Number(otherPlayer.x), remoteZ = Number(otherPlayer.z), remoteHeading = Number(otherPlayer.rotation);
-          remoteCar.position.set(Number.isFinite(remoteX) ? remoteX : at.position.x, at.position.y, Number.isFinite(remoteZ) ? remoteZ : at.position.z);
-          remoteCar.rotation.y = Number.isFinite(remoteHeading) ? remoteHeading : Math.atan2(-at.tangent.x, -at.tangent.z);
+          const hasRemotePosition = remoteProgress > 0 && Number.isFinite(remoteX) && Number.isFinite(remoteZ);
+          remoteTargetPosition.set(hasRemotePosition ? remoteX : at.position.x, at.position.y, hasRemotePosition ? remoteZ : at.position.z);
+          remoteTargetRotation = Number.isFinite(remoteHeading) ? remoteHeading : Math.atan2(-at.tangent.x, -at.tangent.z);
+          hasRemoteTarget = true;
         }
       }, (error) => {
         console.error("Realtime room listener failed:", error);
@@ -2048,6 +2096,14 @@
       if (!roomRef || !firebaseApi) return;
       try { await firebaseApi.update(firebaseApi.ref(database, `rooms/${roomCode}/players/${playerId}`), values); }
       catch (error) { console.error("Realtime room update failed:", error); showToast(`Couldn't sync the race: ${error.message}`); }
+    }
+    async function savePlayerName() {
+      const name = $("playerNameInput").value.trim().slice(0, 16);
+      $("playerNameInput").value = name;
+      state.playerName = name;
+      saveState();
+      updateRacerNameLabels();
+      if (multiplayer && roomRef) await syncRoom({ playerName: name });
     }
     async function disconnectRoom(skipCleanup = false) {
       if (roomListener) { roomListener(); roomListener = null; }
@@ -2080,9 +2136,11 @@
     async function startMultiplayerRace() {
       if (!multiplayer || !roomRef || !otherPlayer) return showToast("Wait for both racers to join first.");
       if (!isRoomHost) return showToast("Only the host can choose the route and start the race.");
+      if (!state.playerName.trim()) return showToast("Enter your racer name before starting.");
+      if (!String(otherPlayer.playerName || "").trim()) return showToast("Wait for the other racer to enter their name.");
       try {
         await firebaseApi.update(firebaseApi.ref(database, `rooms/${roomCode}/players/${playerId}`), {
-          carIndex: selectedCar, name: state.names[selectedCar] || "", status: "racing"
+          carIndex: selectedCar, name: state.names[selectedCar] || "", playerName: state.playerName, lateral: multiplayerLaneOffset(true), status: "racing"
         });
         await writeRoomMetadata({ trackIndex: selectedTrack, startedAt: Date.now(), status: "racing" });
         if (!raceGroup) beginRace();
@@ -2096,8 +2154,8 @@
           await firebaseApi.remove(firebaseApi.ref(database, `rooms/${roomCode}/winner`));
           await writeRoomMetadata({ restartAt, startedAt: restartAt, status: "racing" });
           await firebaseApi.update(firebaseApi.ref(database, `rooms/${roomCode}/players/${playerId}`), {
-            status: "racing", progress: 0, speed: 0, x: 0, y: 0, z: 0, rotation: 0, lateral: 0, flying: false,
-            carIndex: selectedCar, name: state.names[selectedCar] || ""
+            status: "racing", progress: 0, speed: 0, x: 0, y: 0, z: 0, rotation: 0, lateral: multiplayerLaneOffset(isRoomHost), flying: false,
+            carIndex: selectedCar, name: state.names[selectedCar] || "", playerName: state.playerName
           });
         } catch (error) {
           showToast(`Couldn't restart multiplayer race: ${error.message}`);
@@ -2342,13 +2400,22 @@
             x: race.position.x, y: race.flyY, z: race.position.z,
             rotation: race.heading,
             lateral: race.lateral, flying: race.flyTime > 0,
-            carIndex: selectedCar, name: state.names[selectedCar] || ""
+            carIndex: selectedCar, name: state.names[selectedCar] || "", playerName: state.playerName
           });
         }
       }
       const wheelDelta = raceRunning && !paused ? dt : 0;
       placePlayerCar(wheelDelta);
       if (!multiplayer && remoteCar) placeCarOnTrack(remoteCar, Math.min(race.aiProgress, .999), 1.7, 0, wheelDelta);
+      if (multiplayer && remoteCar && hasRemoteTarget) {
+        const blend = 1 - Math.exp(-dt * 16);
+        remoteCar.position.lerp(remoteTargetPosition, blend);
+        const rotationDelta = Math.atan2(
+          Math.sin(remoteTargetRotation - remoteCar.rotation.y),
+          Math.cos(remoteTargetRotation - remoteCar.rotation.y)
+        );
+        remoteCar.rotation.y += rotationDelta * blend;
+      }
       drawLiveTrackMap();
       positionRaceCamera(dt);
     }
@@ -2406,12 +2473,24 @@
     $("twoPlayerBtn").addEventListener("click", () => startWithSelectedMode(true));
     $("previousCar").addEventListener("click", () => { selectedCar = (selectedCar + cars.length - 1) % cars.length; renderShowroom(); });
     $("nextCar").addEventListener("click", () => { selectedCar = (selectedCar + 1) % cars.length; renderShowroom(); });
-    $("carActionBtn").addEventListener("click", () => {
+    $("playerNameInput").addEventListener("input", () => {
+      state.playerName = $("playerNameInput").value.trim().slice(0, 16);
+      updateRacerNameLabels();
+    });
+    $("playerNameInput").addEventListener("change", savePlayerName);
+    $("carActionBtn").addEventListener("click", async () => {
       if (!state.unlocked.includes(selectedCar)) {
         const price = cars[selectedCar].price;
         if (state.coins < price) return showToast("You need more Coins to buy this car.");
         state.coins -= price; state.unlocked.push(selectedCar); saveState(); renderShowroom(); showToast(`${cars[selectedCar].name} unlocked!`);
         return;
+      }
+      if (multiplayer) {
+        await savePlayerName();
+        if (!state.playerName) {
+          $("playerNameInput").focus();
+          return showToast("Enter your racer name before continuing.");
+        }
       }
       setScreen("garageScreen");
     });
