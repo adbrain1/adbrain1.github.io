@@ -550,6 +550,7 @@
     let remoteUnsubscribe = null;
     let raceRunning = false;
     let paused = false;
+    let sharedPauseActive = false;
     let raceFinished = false;
     let countdownTimer = null;
     let countdownHideTimer = null;
@@ -1681,13 +1682,19 @@
       const start = getTrackPoint(0, race.lateral);
       race.position.copy(start.position);
       race.heading = Math.atan2(-start.tangent.x, -start.tangent.z);
+      if (multiplayer) {
+        syncRoom({
+          status: "racing", progress: 0, x: race.position.x, y: 0, z: race.position.z,
+          rotation: race.heading, lateral: race.lateral, playerName: state.playerName
+        });
+      }
       positionRaceCamera(0, true);
-      raceRunning = false; paused = false; raceFinished = false; input.accelerate = false; input.brake = false; input.steer = 0; input.tilt = 0; tiltCenter = null;
+      raceRunning = false; paused = false; sharedPauseActive = false; raceFinished = false; input.accelerate = false; input.brake = false; input.steer = 0; input.tilt = 0; tiltCenter = null;
       setScreen("raceScreen");
       updateRacerNameLabels();
       $("raceHud").classList.add("active");
       $("boostBtn").disabled = state.coins < 25;
-      $("pauseMessage").textContent = multiplayer ? "Your local controls are paused. The other player can continue racing." : "Your race is paused. Take your time.";
+      $("pauseMessage").textContent = multiplayer ? "Race paused for both players." : "Your race is paused. Take your time.";
       countdown();
     }
     function countdown() {
@@ -2040,13 +2047,22 @@
       roomListener = firebaseApi.onValue(roomRef, (snapshot) => {
         const room = snapshot.val();
         if (!room) {
-          if (multiplayer && activeScreen !== "menuScreen") showToast("The room has closed.");
-          disconnectRoom(true); return;
+          if (multiplayer && activeScreen !== "menuScreen") {
+            showToast("The other racer left. Returning to the menu.");
+            exitToMenu(true);
+          } else disconnectRoom(true);
+          return;
         }
         isRoomHost = room.hostId === playerId;
+        const hadOtherPlayer = Boolean(otherPlayer);
         const players = Object.entries(room.players || {}).filter(([id]) => id !== playerId);
         otherPlayer = players[0] ? { id: players[0][0], ...players[0][1] } : null;
         updateRacerNameLabels();
+        if (hadOtherPlayer && !otherPlayer && multiplayer && activeScreen !== "menuScreen") {
+          showToast("The other racer left. Returning to the menu.");
+          exitToMenu();
+          return;
+        }
         if (otherPlayer) {
           if (quickMatchQueueListener) { quickMatchQueueListener(); quickMatchQueueListener = null; }
           $("matchError").textContent = "";
@@ -2064,6 +2080,12 @@
           setScreen("showroomScreen");
           showToast("Both racers connected. Pick your cars!");
           syncRoom({ carIndex: selectedCar, playerName: state.playerName });
+        }
+        if (room.status === "paused") {
+          sharedPauseActive = multiplayer;
+          if (!paused) pauseRaceLocally(true);
+        } else if (room.status === "racing" && sharedPauseActive) {
+          resumeRaceLocally();
         }
         const restartAt = Number(room.restartAt) || 0;
         if (room.status === "racing" && activeScreen !== "menuScreen" && otherPlayer && restartAt && restartAt !== handledRestartAt) {
@@ -2083,8 +2105,9 @@
           const at = getTrackPoint(remoteProgress, Number.isFinite(remoteLateral) ? remoteLateral : multiplayerLaneOffset(!isRoomHost), .45 + (Number(otherPlayer.y) || 0));
           const remoteX = Number(otherPlayer.x), remoteZ = Number(otherPlayer.z), remoteHeading = Number(otherPlayer.rotation);
           const hasRemotePosition = remoteProgress > 0 && Number.isFinite(remoteX) && Number.isFinite(remoteZ);
+          const hasRemoteHeading = remoteProgress > 0 && Number.isFinite(remoteHeading);
           remoteTargetPosition.set(hasRemotePosition ? remoteX : at.position.x, at.position.y, hasRemotePosition ? remoteZ : at.position.z);
-          remoteTargetRotation = Number.isFinite(remoteHeading) ? remoteHeading : Math.atan2(-at.tangent.x, -at.tangent.z);
+          remoteTargetRotation = hasRemoteHeading ? remoteHeading : Math.atan2(-at.tangent.x, -at.tangent.z);
           hasRemoteTarget = true;
         }
       }, (error) => {
@@ -2163,6 +2186,42 @@
         }
       }
       beginRace(true);
+    }
+    function pauseRaceLocally(fromOtherPlayer = false) {
+      if (paused) {
+        sharedPauseActive = multiplayer;
+        return;
+      }
+      paused = true;
+      raceRunning = false;
+      sharedPauseActive = multiplayer;
+      input.accelerate = false;
+      input.brake = false;
+      input.steer = 0;
+      swipePointerId = null;
+      clearTimeout(countdownTimer);
+      clearTimeout(countdownHideTimer);
+      $("pauseMessage").textContent = fromOtherPlayer
+        ? "The other player paused the race. Resume to continue together."
+        : multiplayer ? "Race paused for both players." : "Your race is paused. Take your time.";
+      $("pauseOverlay").classList.add("active");
+      $("countdown").classList.remove("active");
+      requestSceneRender();
+    }
+    function resumeRaceLocally() {
+      if (!paused) return;
+      $("pauseOverlay").classList.remove("active");
+      paused = false;
+      sharedPauseActive = false;
+      if (multiplayer) {
+        race.started = false;
+        countdown();
+      } else if (!race.started) {
+        countdown();
+      } else {
+        raceRunning = true;
+      }
+      requestSceneRender();
     }
 
     function bindHoldButton(id, key) {
@@ -2285,30 +2344,36 @@
       $("boostBtn").disabled = true;
     }
     $("boostBtn").addEventListener("click", activateBoost);
-    $("pauseBtn").addEventListener("click", () => {
-      paused = true; raceRunning = false; clearTimeout(countdownTimer); clearTimeout(countdownHideTimer);
-      $("pauseOverlay").classList.add("active"); $("countdown").classList.remove("active");
-      requestSceneRender();
+    $("pauseBtn").addEventListener("click", async () => {
+      pauseRaceLocally();
+      if (multiplayer && roomRef) {
+        try { await writeRoomMetadata({ status: "paused" }); }
+        catch (error) { showToast(`Couldn't pause both games: ${error.message}`); }
+      }
     });
-    $("resumeBtn").addEventListener("click", () => {
-      $("pauseOverlay").classList.remove("active"); paused = false;
-    if (!race.started) countdown(); else { raceRunning = true; }
-      requestSceneRender();
+    $("resumeBtn").addEventListener("click", async () => {
+      if (multiplayer && roomRef) {
+        try { await writeRoomMetadata({ status: "racing" }); }
+        catch (error) { showToast(`Couldn't resume both games: ${error.message}`); return; }
+      }
+      resumeRaceLocally();
     });
     $("restartBtn").addEventListener("click", resetRace);
     $("resultRestartBtn").addEventListener("click", resetRace);
     $("exitRaceBtn").addEventListener("click", exitToMenu);
     $("resultExitBtn").addEventListener("click", exitToMenu);
-    function exitToMenu() {
+    function exitToMenu(skipRoomCleanup = false) {
       $("pauseOverlay").classList.remove("active"); $("resultOverlay").classList.remove("active");
       $("raceHud").classList.remove("active"); raceRunning = false; paused = false; multiplayer = false;
+      sharedPauseActive = false;
       clearTimeout(countdownTimer); clearTimeout(countdownHideTimer);
       input.steer = 0; swipePointerId = null; input.tiltEnabled = false; document.body.classList.remove("race-active");
       clearTimeout(tiltSensorTimer);
       clearGroup(raceGroup); clearGroup(remoteCar); clearGroup(raceSceneGroup);
       raceGroup = remoteCar = raceSceneGroup = null;
+      hasRemoteTarget = false;
       applyEnvironment();
-      disconnectRoom();
+      disconnectRoom(skipRoomCleanup);
       setScreen("menuScreen");
     }
 
@@ -2508,7 +2573,10 @@
       $("nameModal").classList.remove("open"); renderShowroom(); showToast("Your custom name is painted on the car!");
     });
     $("customNameInput").addEventListener("keydown", (event) => { if (event.key === "Enter") $("saveNameBtn").click(); });
-    $("selectTrackBtn").addEventListener("click", () => setScreen("tracksScreen"));
+    $("selectTrackBtn").addEventListener("click", async () => {
+      await initializeTiltSteering();
+      setScreen("tracksScreen");
+    });
     $("playBtn").addEventListener("click", async () => {
       await initializeTiltSteering();
       if (multiplayer) await startMultiplayerRace();
@@ -2536,7 +2604,6 @@
       state.coins += amount; state.trophies.golden = 0; state.trophies.silver = 0; saveState();
       showToast(`${amount.toLocaleString()} Coins added to your balance.`);
     });
-    $("resultExitBtn").addEventListener("click", exitToMenu);
     $("garageScreen").addEventListener("pointerdown", (event) => {
       if (!event.target.closest(".garage-view")) return;
       dragState = { x: event.clientX, rotation: previewGroup?.rotation.y || 0 };

@@ -19,7 +19,7 @@
         },
         "status": {
           ".write": "auth != null && (data.parent().child('hostId').val() === auth.uid || data.parent().child('guestId').val() === auth.uid)",
-          ".validate": "newData.isString() && (newData.val() === 'waiting' || newData.val() === 'racing' || newData.val() === 'finished')"
+          ".validate": "newData.isString() && (newData.val() === 'waiting' || newData.val() === 'racing' || newData.val() === 'paused' || newData.val() === 'finished')"
         },
         "createdAt": {
           ".validate": "newData.isNumber() && (!data.exists() || newData.val() === data.val())"
