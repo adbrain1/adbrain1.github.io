@@ -6,7 +6,7 @@
       "$roomCode": {
         ".read": "auth != null",
         ".write": "auth != null && ((!data.exists() && !newData.child('guestId').exists() && newData.child('hostId').val() === auth.uid && newData.child('status').val() === 'waiting' && newData.child('players').child(auth.uid).exists()) || (data.exists() && auth.uid === data.child('hostId').val() && !newData.exists()))",
-        ".validate": "newData.hasChildren(['hostId', 'status', 'createdAt', 'players']) && newData.child('hostId').isString() && newData.child('status').isString() && newData.child('createdAt').isNumber() && newData.child('players').child(newData.child('hostId').val()).exists() && (!newData.child('guestId').exists() || (newData.child('guestId').isString() && newData.child('guestId').val() !== newData.child('hostId').val() && newData.child('players').child(newData.child('guestId').val()).exists()))",
+        ".validate": "newData.hasChildren(['hostId', 'status', 'createdAt', 'players']) && newData.child('hostId').isString() && newData.child('status').isString() && newData.child('createdAt').isNumber() && newData.child('players').child(newData.child('hostId').val()).exists() && (!newData.child('guestId').exists() || (newData.child('guestId').isString() && newData.child('guestId').val() !== newData.child('hostId').val()))",
         "$other": {
           ".validate": "$other === 'hostId' || $other === 'guestId' || $other === 'status' || $other === 'createdAt' || $other === 'trackIndex' || $other === 'startedAt' || $other === 'restartAt' || $other === 'winner' || $other === 'players'"
         },
