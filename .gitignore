@@ -1,0 +1,5 @@
+# Firebase private keys & dependencies (NEVER commit)
+functions_game/chat-service-account.json
+functions_game/node_modules/
+functions/node_modules/
+*.bak
